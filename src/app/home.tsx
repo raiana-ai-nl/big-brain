@@ -1,4 +1,4 @@
-import { Redirect, Stack } from "expo-router";
+import { Link, Redirect, Stack } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { signOut } from "@/features/auth/sign-out";
@@ -7,6 +7,7 @@ import { useOnboardingFonts } from "@/features/onboarding/useOnboardingFonts";
 import { useAuthSession } from "@/lib/useAuthSession";
 
 const LOGIN_ROUTE = "/login";
+const IMPORT_PDF_ROUTE = "/import-pdf";
 
 export default function Home() {
   const fontsLoaded = useOnboardingFonts();
@@ -20,6 +21,11 @@ export default function Home() {
       <Stack.Screen options={{ headerShown: false }} />
       <Text style={styles.title}>{`You're in, ${user.displayName ?? "friend"}`}</Text>
       <Text style={styles.note}>Signed in as {user.email}. The app itself comes next.</Text>
+      <Link href={IMPORT_PDF_ROUTE} asChild>
+        <Pressable style={styles.button} accessibilityRole="button">
+          <Text style={styles.buttonText}>Import LinkedIn PDF</Text>
+        </Pressable>
+      </Link>
       <Pressable onPress={signOut} style={styles.button} accessibilityRole="button">
         <Text style={styles.buttonText}>Sign out</Text>
       </Pressable>

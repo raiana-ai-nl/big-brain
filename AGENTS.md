@@ -40,9 +40,10 @@ await query("CREATE (:Note {title: $title})", { title: "First note" });
 const rows = await query("MATCH (n:Note) RETURN n.title AS title");
 ```
 
-- `query(cypher, parameters)` runs one Cypher statement in a write transaction and returns the rows as objects keyed by the `RETURN` aliases. Parameters are strings only. Null, boolean, integer, float, string, list and map values are converted; any other Relate value (node, relationship, date) comes back as its text description, so return properties, not whole nodes.
+- `query(cypher, parameters)` runs one Cypher statement in a write transaction and returns the rows as objects keyed by the `RETURN` aliases. Parameters are JSON-compatible values (strings, numbers, booleans, null, lists and objects); they cross to Swift as JSON, and integral numbers become Cypher integers. Null, boolean, integer, float, string, list and map results are converted; any other Relate value (node, relationship, date) comes back as its text description, so return properties, not whole nodes.
+- `transaction([{ cypher, parameters }, …])` runs several statements in one write transaction (all commit, or none do) and returns each statement's rows.
 - `storePath()` returns the store location: `Library/Application Support/user-data.rl` inside the app container.
-- Native side: `ios/RelateStoreModule.swift` declares the functions JavaScript can call, `ios/RelateStore.swift` opens the store once and runs statements, `ios/RelateStore.podspec` pins Relate (`spm_dependency`, exact `1.4.0`).
+- Native side: `ios/RelateStoreModule.swift` declares the functions JavaScript can call and converts values both ways, `ios/RelateStore.swift` opens the store once and runs statements, `ios/RelateStore.podspec` pins Relate (`spm_dependency`, exact `1.4.0`).
 - Build with `npx expo run:ios` (Expo Go cannot load the module). Requires Xcode 27.2 and CocoaPods; on Xcode 26.2 the build fails inside `expo-modules-jsi`.
 - After editing existing Swift files, `npx expo run:ios` is enough. After adding native files or editing the podspec, run `npx expo prebuild --platform ios --clean` first.
 - iOS only: Relate publishes no Android build, and importing the module on Android or web throws.
@@ -67,6 +68,17 @@ const { user, isLoading } = useAuthSession();
 - Turn on the Google and Email/Password providers in the Firebase console (Authentication, Sign-in method).
 - Never add a Firebase service account key (a JSON with `private_key`) to this repo. The app does not need it.
 - Docs: https://rnfirebase.io/auth/social-auth and https://react-native-google-signin.github.io/docs/setting-up/expo
+
+## LinkedIn PDF import (iOS only)
+
+The "Upload PDF" test button on the `/import-pdf` screen (`src/app/import-pdf.tsx`, opened from "Import LinkedIn PDF" on home after sign-in) reads the PDF with `pickLinkedInProfile()` (`src/linkedin/import-pdf.ts`), shows the fields in `src/linkedin/ProfileReview.tsx`, and saves the graph only when the user taps "Create graph". The PDF is parsed on the phone and never leaves it; only the graph is stored.
+
+1. `expo-document-picker` picks the PDF (copied into the app cache).
+2. `modules/pdf-rows/` is a local Expo module using Apple's PDFKit: `extractPdfRows(uri)` returns every text line as `{ page, size, x, y, text }`, with `y` at the baseline (PDF points, origin bottom-left).
+3. `src/linkedin/parse.ts` applies the LinkedIn "Save to PDF" layout rules (font sizes, sidebar column) to those rows and returns a `Profile`.
+4. After the review, `src/linkedin/profile-graph.ts` (`saveProfile`) saves it into Relate in one transaction: shared `Company`, `School`, `Skill` … nodes merge on a normalised `key`; `Role` and `Study` get ids `<personId>:role:<n>` / `:study:<n>`. Re-importing replaces that person's profile.
+
+The parser and graph code are ported from the hackathon `relate-test` scripts. On two real exports they produce the same profile and graph as the pdf.js version there.
 
 ## Building with EAS
 
