@@ -48,6 +48,25 @@ const rows = await query("MATCH (n:Note) RETURN n.title AS title");
 - iOS only: Relate publishes no Android build, and importing the module on Android or web throws.
 - Relate docs index: https://relatedb.ai/docs/llms.txt. Swift API: https://relatedb.ai/docs/reference/api/swift.md
 
+## Authentication (Firebase Auth)
+
+Sign-in uses Firebase Authentication through the Firebase JS SDK (`firebase` package). The connection is ready; no sign-in screen exists yet.
+
+```ts
+import { auth } from "@/lib/firebase";
+import { useAuthSession } from "@/lib/useAuthSession";
+
+const { user, isLoading } = useAuthSession();
+```
+
+- `src/lib/firebase.ts` initializes Firebase and exports `auth`. Pass it to the `firebase/auth` functions (`signInWithEmailAndPassword`, `createUserWithEmailAndPassword`, `signOut`).
+- `src/lib/useAuthSession.ts` exports `useAuthSession()`, which returns the signed-in `user` (or `null`) and `isLoading`, true until Firebase has restored the saved session.
+- The session is saved on the device with `@react-native-async-storage/async-storage`, so the user stays signed in between launches. It is a native package, so a development build is required.
+- Configuration comes from `.env.local` (git-ignored) with four variables: `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_APP_ID`. They are the Firebase web app configuration and are inlined into the app bundle, so they are not secrets. Read them only as `process.env.EXPO_PUBLIC_NAME`; destructured or dynamic access is not inlined.
+- Never add a Firebase service account key (a JSON with `private_key`) to this repo or to an `EXPO_PUBLIC_` variable. The app does not need it.
+- `tsconfig.json` maps `@firebase/auth` to its React Native typings. Without that entry TypeScript does not see `getReactNativePersistence`.
+- Docs: https://docs.expo.dev/guides/using-firebase.md and https://expo.fyi/firebase-js-auth-setup
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
