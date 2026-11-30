@@ -1,17 +1,14 @@
-import { Text, View, StyleSheet } from "react-native";
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+
+import { OnboardingStories } from "@/features/onboarding/OnboardingStories";
 
 export default function Index() {
   return (
-    <View style={styles.container}>
-      <Text>Big Brain</Text>
-    </View>
+    <>
+      <Stack.Screen options={{ headerShown: false }} />
+      <StatusBar style="dark" />
+      <OnboardingStories />
+    </>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
