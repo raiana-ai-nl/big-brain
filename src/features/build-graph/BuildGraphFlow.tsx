@@ -3,6 +3,7 @@ import { useState } from "react";
 import { KeyboardAvoidingView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { signOut } from "@/features/auth/sign-out";
 import { palette } from "@/features/onboarding/theme";
 import { useOnboardingFonts } from "@/features/onboarding/useOnboardingFonts";
 import { isEmptyProfile, pickLinkedInProfile } from "@/linkedin/import-pdf";
@@ -23,6 +24,7 @@ const NOTHING_FOUND = "We couldn't read a profile from this file. Use the PDF fr
 const READ_FAILED = "We couldn't open this PDF. Try another file.";
 const SAVE_FAILED = "We couldn't save your graph. Try again.";
 const HOME_ROUTE = "/home";
+const LOGIN_ROUTE = "/login";
 const KEYBOARD_GAP = 12;
 
 export function BuildGraphFlow() {
@@ -89,12 +91,17 @@ export function BuildGraphFlow() {
 
   const finish = () => router.replace(HOME_ROUTE);
 
+  const leave = async () => {
+    await signOut();
+    router.replace(LOGIN_ROUTE);
+  };
+
   if (!fontsLoaded) return <View style={styles.screen} />;
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.keyboard}>
       <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: keyboardOpen ? KEYBOARD_GAP : insets.bottom + 16 }]}>
-        {step === "upload" && <UploadStep reading={busy} error={error} onChoose={choosePdf} onFillByHand={fillByHand} />}
+        {step === "upload" && <UploadStep reading={busy} error={error} onChoose={choosePdf} onFillByHand={fillByHand} onSignOut={leave} />}
         {step === "edit" && profile && (
           <EditStep
             profile={profile}
