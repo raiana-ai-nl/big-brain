@@ -41,7 +41,7 @@ const rows = await query("MATCH (n:Note) RETURN n.title AS title");
 ```
 
 - `query(cypher, parameters)` runs one Cypher statement in a write transaction and returns the rows as objects keyed by the `RETURN` aliases. Parameters are strings only. Null, boolean, integer, float, string, list and map values are converted; any other Relate value (node, relationship, date) comes back as its text description, so return properties, not whole nodes.
-- `storePath()` returns the store location: `Library/Application Support/big-brain.rl` inside the app container.
+- `storePath()` returns the store location: `Library/Application Support/user-data.rl` inside the app container.
 - Native side: `ios/RelateStoreModule.swift` declares the functions JavaScript can call, `ios/RelateStore.swift` opens the store once and runs statements, `ios/RelateStore.podspec` pins Relate (`spm_dependency`, exact `1.4.0`).
 - Build with `npx expo run:ios` (Expo Go cannot load the module). Requires Xcode 27.2 and CocoaPods; on Xcode 26.2 the build fails inside `expo-modules-jsi`.
 - After editing existing Swift files, `npx expo run:ios` is enough. After adding native files or editing the podspec, run `npx expo prebuild --platform ios --clean` first.
