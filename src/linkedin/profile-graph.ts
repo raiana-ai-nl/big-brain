@@ -25,10 +25,31 @@ const EXTRAS: { key: keyof ProfileExtras; label: string; rel: string }[] = [
   { key: "goals", label: "Target", rel: "HAS_TARGET" },
 ];
 
-// Saves the profile into the phone's Relate store in one transaction. A re-run replaces this person's profile.
+// Saves the profile into the phone's Relate store in one transaction. The phone holds one person's graph,
+// so a save replaces any earlier person and drops shared nodes nobody links to anymore.
 export async function saveProfile(p: Profile, extras: ProfileExtras = NO_EXTRAS, ownerUid?: string): Promise<void> {
   const owner = ownerUid && p.id ? [ownerStatement(p.id, ownerUid)] : [];
-  await transaction([...profileStatements(p), ...extraStatements(p, extras), ...owner]);
+  await transaction([
+    ...otherPeopleStatements(p),
+    ...profileStatements(p),
+    ...extraStatements(p, extras),
+    ...owner,
+    unlinkedNodesStatement(),
+  ]);
+}
+
+function otherPeopleStatements(p: Profile): Statement[] {
+  if (!p.id) return [];
+  const { id } = p;
+  return [
+    { cypher: "MATCH (other:Person)-[:HELD|STUDIED]->(own) WHERE other.id <> $id DETACH DELETE own", parameters: { id } },
+    { cypher: "MATCH (other:Person) WHERE other.id <> $id DETACH DELETE other", parameters: { id } },
+  ];
+}
+
+// AppDevice is the phone's own id, not part of the profile, so it stays.
+function unlinkedNodesStatement(): Statement {
+  return { cypher: "MATCH (n) WHERE NOT n:AppDevice AND NOT n:Person AND NOT (n)--() DELETE n" };
 }
 
 function extraStatements(p: Profile, extras: ProfileExtras): Statement[] {
