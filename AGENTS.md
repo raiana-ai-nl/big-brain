@@ -51,12 +51,12 @@ const rows = await query("MATCH (n:Note) RETURN n.title AS title");
 
 ## LinkedIn PDF import (iOS only)
 
-The "Upload PDF" test button runs `src/linkedin/import-pdf.ts`. The PDF is parsed on the phone and never leaves it; only the graph is stored.
+The "Upload PDF" test button on the home screen (`src/app/index.tsx`) reads the PDF with `pickLinkedInProfile()` (`src/linkedin/import-pdf.ts`), shows the fields in `src/linkedin/ProfileReview.tsx`, and saves the graph only when the user taps "Create graph". The PDF is parsed on the phone and never leaves it; only the graph is stored.
 
 1. `expo-document-picker` picks the PDF (copied into the app cache).
 2. `modules/pdf-rows/` is a local Expo module using Apple's PDFKit: `extractPdfRows(uri)` returns every text line as `{ page, size, x, y, text }`, with `y` at the baseline (PDF points, origin bottom-left).
 3. `src/linkedin/parse.ts` applies the LinkedIn "Save to PDF" layout rules (font sizes, sidebar column) to those rows and returns a `Profile`.
-4. `src/linkedin/profile-graph.ts` saves it into Relate in one transaction: shared `Company`, `School`, `Skill` … nodes merge on a normalised `key`; `Role` and `Study` get ids `<personId>:role:<n>` / `:study:<n>`. Re-importing replaces that person's profile.
+4. After the review, `src/linkedin/profile-graph.ts` (`saveProfile`) saves it into Relate in one transaction: shared `Company`, `School`, `Skill` … nodes merge on a normalised `key`; `Role` and `Study` get ids `<personId>:role:<n>` / `:study:<n>`. Re-importing replaces that person's profile.
 
 The parser and graph code are ported from the hackathon `relate-test` scripts. On two real exports they produce the same profile and graph as the pdf.js version there.
 
