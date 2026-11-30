@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Button, Text, View, StyleSheet } from "react-native";
 import { pickLinkedInProfile } from "../linkedin/import-pdf";
@@ -12,6 +12,7 @@ export default function ImportPdf() {
   // The profile read from the PDF, shown for review; nothing is stored until "Create graph".
   const [profile, setProfile] = useState<Profile | null>(null);
   const [saving, setSaving] = useState(false);
+  const router = useRouter();
 
   async function onUploadPdf() {
     try {
@@ -26,11 +27,8 @@ export default function ImportPdf() {
     setSaving(true);
     try {
       await saveProfile(profile);
-      setProfile(null);
-      Alert.alert(
-        "Graph created",
-        `${profile.name}\n${profile.roles.length} roles · ${profile.studies.length} studies · ${profile.skills.length} skills`,
-      );
+      // Back to the dashboard, which now draws the graph.
+      router.replace("/home");
     } catch (error) {
       Alert.alert("Could not create the graph", message(error));
     } finally {
