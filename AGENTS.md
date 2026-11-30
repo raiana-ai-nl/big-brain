@@ -29,6 +29,25 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
+## On-device graph database (Relate, iOS only)
+
+App data lives in [Relate](https://relatedb.ai), Neo4j's embedded graph database, as a single file on the user's device. Relate has no React Native binding, so `modules/relate-store/` is a local Expo module that wraps Relate's Swift package and exposes it to TypeScript.
+
+```ts
+import { query } from "../../modules/relate-store";
+
+await query("CREATE (:Note {title: $title})", { title: "First note" });
+const rows = await query("MATCH (n:Note) RETURN n.title AS title");
+```
+
+- `query(cypher, parameters)` runs one Cypher statement in a write transaction and returns the rows as objects keyed by the `RETURN` aliases. Parameters are strings only. Null, boolean, integer, float, string, list and map values are converted; any other Relate value (node, relationship, date) comes back as its text description, so return properties, not whole nodes.
+- `storePath()` returns the store location: `Library/Application Support/big-brain.rl` inside the app container.
+- Native side: `ios/RelateStoreModule.swift` declares the functions JavaScript can call, `ios/RelateStore.swift` opens the store once and runs statements, `ios/RelateStore.podspec` pins Relate (`spm_dependency`, exact `1.4.0`).
+- Build with `npx expo run:ios` (Expo Go cannot load the module). Requires Xcode 27.2 and CocoaPods; on Xcode 26.2 the build fails inside `expo-modules-jsi`.
+- After editing existing Swift files, `npx expo run:ios` is enough. After adding native files or editing the podspec, run `npx expo prebuild --platform ios --clean` first.
+- iOS only: Relate publishes no Android build, and importing the module on Android or web throws.
+- Relate docs index: https://relatedb.ai/docs/llms.txt. Swift API: https://relatedb.ai/docs/reference/api/swift.md
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
