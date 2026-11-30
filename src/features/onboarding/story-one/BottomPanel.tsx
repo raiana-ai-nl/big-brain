@@ -1,5 +1,5 @@
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import Animated, { interpolateColor, useAnimatedStyle, type SharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 
 import { cue, useFadeSlide } from "../story-clock";
 import { fonts, palette } from "../theme";
@@ -10,25 +10,6 @@ type TimeProps = { time: SharedValue<number> };
 const RIPPLE_SCALE = 18;
 const LABEL_FADE = 0.3;
 const UNCHOSEN_OPACITY = 0.4;
-
-export function PrivacyNotice({ time }: TimeProps) {
-  const enter = useFadeSlide(time, CUE.notice, 0.5, 6);
-  const tone = useAnimatedStyle(() => {
-    const secure = cue(time.value, CUE.secure, 0.5);
-    return {
-      backgroundColor: interpolateColor(secure, [0, 1], [palette.background, palette.accentSoft]),
-      borderColor: interpolateColor(secure, [0, 1], [palette.line, palette.accent]),
-    };
-  });
-  return (
-    <Animated.View style={[styles.notice, enter, tone]}>
-      <Text style={styles.noticeText}>
-        <Text style={styles.noticeStrong}>Stays on your phone. </Text>
-        Nothing goes to the cloud without your OK.
-      </Text>
-    </Animated.View>
-  );
-}
 
 function ConnectButtonLabels({ time }: TimeProps) {
   const idle = useAnimatedStyle(() => ({ opacity: 1 - cue(time.value, CUE.connecting, LABEL_FADE) }));
@@ -78,9 +59,6 @@ export function ConnectOptions({ time }: TimeProps) {
 }
 
 const styles = StyleSheet.create({
-  notice: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
-  noticeText: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: palette.ink },
-  noticeStrong: { fontFamily: fonts.bodySemibold },
   options: { gap: 10, marginTop: 12 },
   button: { height: 50, borderRadius: 14, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   primary: { backgroundColor: palette.ink },

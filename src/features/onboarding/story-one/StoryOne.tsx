@@ -6,7 +6,8 @@ import { RevealTitle } from "../RevealTitle";
 import { useFadeSlide } from "../story-clock";
 import type { StoryContentProps } from "../story-types";
 import { fonts, palette } from "../theme";
-import { ConnectOptions, PrivacyNotice } from "./BottomPanel";
+import { StoryNotice } from "../StoryNotice";
+import { ConnectOptions } from "./BottomPanel";
 import { CUE } from "./cues";
 import { GraphStage } from "./GraphStage";
 import { DevicePill, ProfileCard, StayMessage } from "./StageOverlays";
@@ -40,7 +41,13 @@ export function StoryOne({ time }: StoryContentProps) {
         <DevicePill time={time} />
         <StayMessage time={time} />
       </View>
-      <PrivacyNotice time={time} />
+      <StoryNotice
+        time={time}
+        enterAt={CUE.notice}
+        secureAt={CUE.secure}
+        strong="Stays on your phone."
+        body="Nothing goes to the cloud without your OK."
+      />
       <ConnectOptions time={time} />
     </View>
   );
