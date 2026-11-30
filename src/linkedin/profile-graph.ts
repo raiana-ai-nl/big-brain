@@ -1,4 +1,5 @@
 import { transaction, type Statement } from "../../modules/relate-store";
+import { ownerStatement } from "./own-graph";
 import type { ListKey, Profile, ProfileExtras } from "./types";
 
 // Company, School, Skill etc. are shared nodes (MERGE on nameKey) so profiles connect;
@@ -21,12 +22,13 @@ const NO_EXTRAS: ProfileExtras = { interests: [], goals: [] };
 // Interests and goals are shared nodes too, so two people with the same interest connect.
 const EXTRAS: { key: keyof ProfileExtras; label: string; rel: string }[] = [
   { key: "interests", label: "Interest", rel: "INTERESTED_IN" },
-  { key: "goals", label: "Goal", rel: "HAS_GOAL" },
+  { key: "goals", label: "Target", rel: "HAS_TARGET" },
 ];
 
 // Saves the profile into the phone's Relate store in one transaction. A re-run replaces this person's profile.
-export async function saveProfile(p: Profile, extras: ProfileExtras = NO_EXTRAS): Promise<void> {
-  await transaction([...profileStatements(p), ...extraStatements(p, extras)]);
+export async function saveProfile(p: Profile, extras: ProfileExtras = NO_EXTRAS, ownerUid?: string): Promise<void> {
+  const owner = ownerUid && p.id ? [ownerStatement(p.id, ownerUid)] : [];
+  await transaction([...profileStatements(p), ...extraStatements(p, extras), ...owner]);
 }
 
 function extraStatements(p: Profile, extras: ProfileExtras): Statement[] {

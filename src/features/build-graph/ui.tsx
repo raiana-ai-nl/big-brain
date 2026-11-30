@@ -1,19 +1,38 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
 import { fonts, palette } from "@/features/onboarding/theme";
 
-const STEP_COUNT = 3;
+const STEPS = ["Add PDF", "Edit", "Confirm"];
+const DONE_MARK = "\u2713";
 
-export function StepHeader({ step, label }: { step: number; label: string }) {
+type StepState = "done" | "current" | "next";
+
+function stepState(index: number, current: number): StepState {
+  if (index + 1 < current) return "done";
+  return index + 1 === current ? "current" : "next";
+}
+
+function StepDot({ label, number, state }: { label: string; number: number; state: StepState }) {
   return (
-    <View style={styles.stepHeader}>
-      <View style={styles.dots}>
-        {Array.from({ length: STEP_COUNT }, (_, index) => (
-          <View key={index} style={[styles.dot, index < step && styles.dotDone]} />
-        ))}
+    <View style={styles.stepItem}>
+      <View style={[styles.stepCircle, styles[`circle_${state}`]]}>
+        <Text style={[styles.stepNumber, state === "next" && styles.stepNumberNext]}>{state === "done" ? DONE_MARK : number}</Text>
       </View>
-      <Text style={styles.stepLabel}>{`STEP ${step} OF ${STEP_COUNT} · ${label}`}</Text>
+      <Text style={[styles.stepName, state === "current" && styles.stepNameCurrent]}>{label}</Text>
+    </View>
+  );
+}
+
+export function StepHeader({ step }: { step: number }) {
+  return (
+    <View style={styles.stepper} accessibilityRole="progressbar" accessibilityLabel={`Step ${step} of ${STEPS.length}: ${STEPS[step - 1]}`}>
+      {STEPS.map((label, index) => (
+        <Fragment key={label}>
+          {index > 0 && <View style={[styles.connector, index < step && styles.connectorDone]} />}
+          <StepDot label={label} number={index + 1} state={stepState(index, step)} />
+        </Fragment>
+      ))}
     </View>
   );
 }
@@ -97,11 +116,18 @@ export function ErrorText({ children }: { children: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  stepHeader: { gap: 8 },
-  dots: { flexDirection: "row", gap: 4 },
-  dot: { flex: 1, height: 3, borderRadius: 2, backgroundColor: palette.line },
-  dotDone: { backgroundColor: palette.ink },
-  stepLabel: { fontFamily: fonts.mono, fontSize: 10, letterSpacing: 0.8, color: palette.muted },
+  stepper: { flexDirection: "row", alignItems: "center", gap: 8 },
+  stepItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  stepCircle: { width: 22, height: 22, borderRadius: 11, alignItems: "center", justifyContent: "center" },
+  circle_done: { backgroundColor: palette.accent },
+  circle_current: { backgroundColor: palette.ink },
+  circle_next: { borderWidth: 1, borderColor: palette.line },
+  stepNumber: { fontFamily: fonts.mono, fontSize: 11, color: palette.surface },
+  stepNumberNext: { color: palette.muted },
+  stepName: { fontFamily: fonts.bodyMedium, fontSize: 12, color: palette.muted },
+  stepNameCurrent: { color: palette.ink },
+  connector: { flex: 1, height: 1, backgroundColor: palette.line },
+  connectorDone: { backgroundColor: palette.accent },
   title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 32, letterSpacing: -0.5, color: palette.ink, marginTop: 18 },
   lead: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: palette.muted, marginTop: 8 },
   sectionTitle: { fontFamily: fonts.mono, fontSize: 11, letterSpacing: 0.8, color: palette.muted, marginTop: 22, marginBottom: 8 },

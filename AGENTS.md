@@ -49,9 +49,9 @@ const rows = await query("MATCH (n:Note) RETURN n.title AS title");
 - iOS only: Relate publishes no Android build, and importing the module on Android or web throws.
 - Relate docs index: https://relatedb.ai/docs/llms.txt. Swift API: https://relatedb.ai/docs/reference/api/swift.md
 
-## Authentication (Firebase Auth)
+## Authentication (Firebase Auth: Google or email and password)
 
-Sign-in uses Firebase Authentication through the Firebase JS SDK (`firebase` package). The connection is ready; no sign-in screen exists yet.
+People sign in with Google or with an email and password, through React Native Firebase (`@react-native-firebase/app` and `@react-native-firebase/auth`). Google uses `@react-native-google-signin/google-signin` to get a Google ID token, which signs in to Firebase. Creating an account by email asks for a name, an email and a password.
 
 ```ts
 import { auth } from "@/lib/firebase";
@@ -60,22 +60,23 @@ import { useAuthSession } from "@/lib/useAuthSession";
 const { user, isLoading } = useAuthSession();
 ```
 
-- `src/lib/firebase.ts` initializes Firebase and exports `auth`. Pass it to the `firebase/auth` functions (`signInWithEmailAndPassword`, `createUserWithEmailAndPassword`, `signOut`).
-- `src/lib/useAuthSession.ts` exports `useAuthSession()`, which returns the signed-in `user` (or `null`) and `isLoading`, true until Firebase has restored the saved session.
-- The session is saved on the device with `@react-native-async-storage/async-storage`, so the user stays signed in between launches. It is a native package, so a development build is required.
-- Configuration comes from `.env.local` (git-ignored) with four variables: `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_APP_ID`. They are the Firebase web app configuration and are inlined into the app bundle, so they are not secrets. Read them only as `process.env.EXPO_PUBLIC_NAME`; destructured or dynamic access is not inlined.
-- Never add a Firebase service account key (a JSON with `private_key`) to this repo or to an `EXPO_PUBLIC_` variable. The app does not need it.
-- `tsconfig.json` maps `@firebase/auth` to its React Native typings. Without that entry TypeScript does not see `getReactNativePersistence`.
-- Docs: https://docs.expo.dev/guides/using-firebase.md and https://expo.fyi/firebase-js-auth-setup
+- `src/lib/firebase.ts` exports `auth` from `getAuth()`. Use the modular functions from `@react-native-firebase/auth`; types such as `User` come from the same package.
+- `src/features/auth/email-auth.ts` creates accounts and signs in by email; the name is saved as `displayName`. `src/features/auth/google-auth.ts` signs in with Google (a cancelled picker is not an error). `src/features/auth/sign-out.ts` signs out of Firebase, and of Google when that was the provider.
+- `src/lib/useAuthSession.ts` returns the signed-in `user` (or `null`) and `isLoading`. Call `notifyProfileChanged()` after `updateProfile`, because `onAuthStateChanged` does not fire on profile changes.
+- The native SDKs keep the session on the device and need a development build (`npx expo run:ios`), not Expo Go.
+- Configuration comes from `GoogleService-Info.plist` in the project root (`ios.googleServicesFile` in `app.json`), from the iOS app registered in the Firebase console for the bundle ID `ai.raiana.bigbrain`. The Google Sign-In config plugin has no options on purpose: it reads the client ID and URL scheme from that file. `expo-build-properties` must keep `"useFrameworks": "dynamic"` (static frameworks break the build).
+- Turn on the Google and Email/Password providers in the Firebase console (Authentication, Sign-in method).
+- Never add a Firebase service account key (a JSON with `private_key`) to this repo. The app does not need it.
+- Docs: https://rnfirebase.io/auth/social-auth and https://react-native-google-signin.github.io/docs/setting-up/expo
 
 ## LinkedIn PDF import (iOS only)
 
-The "Upload PDF" test button runs `src/linkedin/import-pdf.ts`. The PDF is parsed on the phone and never leaves it; only the graph is stored.
+The "Upload PDF" test button on the `/import-pdf` screen (`src/app/import-pdf.tsx`, opened from "Import LinkedIn PDF" on home after sign-in) reads the PDF with `pickLinkedInProfile()` (`src/linkedin/import-pdf.ts`), shows the fields in `src/linkedin/ProfileReview.tsx`, and saves the graph only when the user taps "Create graph". The PDF is parsed on the phone and never leaves it; only the graph is stored.
 
 1. `expo-document-picker` picks the PDF (copied into the app cache).
 2. `modules/pdf-rows/` is a local Expo module using Apple's PDFKit: `extractPdfRows(uri)` returns every text line as `{ page, size, x, y, text }`, with `y` at the baseline (PDF points, origin bottom-left).
 3. `src/linkedin/parse.ts` applies the LinkedIn "Save to PDF" layout rules (font sizes, sidebar column) to those rows and returns a `Profile`.
-4. `src/linkedin/profile-graph.ts` saves it into Relate in one transaction: shared `Company`, `School`, `Skill` … nodes merge on a normalised `key`; `Role` and `Study` get ids `<personId>:role:<n>` / `:study:<n>`. Re-importing replaces that person's profile.
+4. After the review, `src/linkedin/profile-graph.ts` (`saveProfile`) saves it into Relate in one transaction: shared `Company`, `School`, `Skill` … nodes merge on a normalised `key`; `Role` and `Study` get ids `<personId>:role:<n>` / `:study:<n>`. Re-importing replaces that person's profile.
 
 The parser and graph code are ported from the hackathon `relate-test` scripts. On two real exports they produce the same profile and graph as the pdf.js version there.
 

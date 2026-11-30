@@ -5,31 +5,36 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { palette } from "@/features/onboarding/theme";
 import { useOnboardingFonts } from "@/features/onboarding/useOnboardingFonts";
-import { isEmptyProfile, readProfilePdf } from "@/linkedin/import-pdf";
+import { isEmptyProfile, pickLinkedInProfile } from "@/linkedin/import-pdf";
+import { useAuthSession } from "@/lib/useAuthSession";
+import { useKeyboardVisible } from "@/lib/useKeyboardVisible";
 import { saveProfile } from "@/linkedin/profile-graph";
 import type { Profile, ProfileExtras } from "@/linkedin/types";
 
 import { DoneStep } from "./DoneStep";
-import { InterestsStep } from "./InterestsStep";
-import { readyToSave } from "./profile-edits";
-import { ReviewStep } from "./ReviewStep";
+import { EditStep } from "./edit/EditStep";
+import { emptyProfile, readyToSave } from "./profile-edits";
 import { UploadStep } from "./UploadStep";
 
-type Step = "upload" | "review" | "interests" | "done";
+type Step = "upload" | "edit" | "done";
 
 const NO_EXTRAS: ProfileExtras = { interests: [], goals: [] };
 const NOTHING_FOUND = "We couldn't read a profile from this file. Use the PDF from LinkedIn's \"Save to PDF\".";
 const READ_FAILED = "We couldn't open this PDF. Try another file.";
 const SAVE_FAILED = "We couldn't save your graph. Try again.";
-const HOME_ROUTE = "/";
+const HOME_ROUTE = "/home";
+const KEYBOARD_GAP = 12;
 
 export function BuildGraphFlow() {
   const fontsLoaded = useOnboardingFonts();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { user } = useAuthSession();
+  const keyboardOpen = useKeyboardVisible();
   const [step, setStep] = useState<Step>("upload");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [extras, setExtras] = useState<ProfileExtras>(NO_EXTRAS);
+  const [fromPdf, setFromPdf] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,14 +42,15 @@ export function BuildGraphFlow() {
     setBusy(true);
     setError(null);
     try {
-      const read = await readProfilePdf();
+      const read = await pickLinkedInProfile();
       if (!read) return;
       if (isEmptyProfile(read)) {
         setError(NOTHING_FOUND);
         return;
       }
       setProfile(read);
-      setStep("review");
+      setFromPdf(true);
+      setStep("edit");
     } catch {
       setError(READ_FAILED);
     } finally {
@@ -52,15 +58,14 @@ export function BuildGraphFlow() {
     }
   };
 
-  const save = async (chosen: ProfileExtras) => {
+  const save = async () => {
     if (!profile) return;
     const final = readyToSave(profile);
     setBusy(true);
     setError(null);
     try {
-      await saveProfile(final, chosen);
+      await saveProfile(final, extras, user?.uid);
       setProfile(final);
-      setExtras(chosen);
       setStep("done");
     } catch {
       setError(SAVE_FAILED);
@@ -69,32 +74,38 @@ export function BuildGraphFlow() {
     }
   };
 
+  const fillByHand = () => {
+    setError(null);
+    setProfile(emptyProfile());
+    setFromPdf(false);
+    setStep("edit");
+  };
+
   const chooseAnother = () => {
     setProfile(null);
     setExtras(NO_EXTRAS);
     setStep("upload");
   };
 
-  const finish = () => (router.canGoBack() ? router.back() : router.replace(HOME_ROUTE));
+  const finish = () => router.replace(HOME_ROUTE);
 
   if (!fontsLoaded) return <View style={styles.screen} />;
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.keyboard}>
-      <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 16 }]}>
-        {step === "upload" && <UploadStep reading={busy} error={error} onChoose={choosePdf} />}
-        {step === "review" && profile && (
-          <ReviewStep profile={profile} onChange={setProfile} onChooseAnother={chooseAnother} onNext={() => setStep("interests")} />
-        )}
-        {step === "interests" && profile && (
-          <InterestsStep
+      <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: keyboardOpen ? KEYBOARD_GAP : insets.bottom + 16 }]}>
+        {step === "upload" && <UploadStep reading={busy} error={error} onChoose={choosePdf} onFillByHand={fillByHand} />}
+        {step === "edit" && profile && (
+          <EditStep
             profile={profile}
+            fromPdf={fromPdf}
             extras={extras}
-            saving={busy}
+            busy={busy}
             error={error}
-            onChange={setExtras}
-            onSave={() => save(extras)}
-            onSkip={() => save(NO_EXTRAS)}
+            onChangeProfile={setProfile}
+            onChangeExtras={setExtras}
+            onChooseAnother={chooseAnother}
+            onContinue={save}
           />
         )}
         {step === "done" && profile && <DoneStep profile={profile} extras={extras} onDone={finish} />}

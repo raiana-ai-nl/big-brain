@@ -1,13 +1,15 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { fonts, palette } from "@/features/onboarding/theme";
 
-import { ErrorText, Lead, Notice, PrimaryButton, StepHeader, Title } from "./ui";
+import { PdfScanStage } from "./pdf-scan/PdfScanStage";
+import { ErrorText, Lead, PrimaryButton, StepHeader, Title } from "./ui";
 
 type UploadStepProps = {
   reading: boolean;
   error: string | null;
   onChoose: () => void;
+  onFillByHand: () => void;
 };
 
 const HOW_TO = [
@@ -16,12 +18,13 @@ const HOW_TO = [
   "Save the file to Files or iCloud Drive, then choose it here.",
 ];
 
-export function UploadStep({ reading, error, onChoose }: UploadStepProps) {
+export function UploadStep({ reading, error, onChoose, onFillByHand }: UploadStepProps) {
   return (
     <View style={styles.step}>
-      <StepHeader step={1} label="YOUR PROFILE" />
+      <StepHeader step={1} />
       <Title>Build your graph</Title>
       <Lead>Add your LinkedIn profile as a PDF. We read it on your phone and turn it into your graph.</Lead>
+      <PdfScanStage />
       <View style={styles.howTo}>
         <Text style={styles.howToTitle}>Get your LinkedIn PDF</Text>
         {HOW_TO.map((line, index) => (
@@ -31,17 +34,21 @@ export function UploadStep({ reading, error, onChoose }: UploadStepProps) {
           </View>
         ))}
       </View>
-      <View style={styles.spacer} />
-      <Notice strong="Stays on your phone." body="The PDF is read here and never uploaded." />
       <ErrorText>{error}</ErrorText>
       <PrimaryButton label={reading ? "Reading your profile…" : "Choose PDF"} busy={reading} onPress={onChoose} />
+      <Pressable onPress={onFillByHand} hitSlop={8} accessibilityRole="button" disabled={reading}>
+        <Text style={styles.byHand}>
+          No PDF? <Text style={styles.byHandAction}>Fill it in yourself</Text>
+        </Text>
+      </Pressable>
+      <Text style={styles.privacy}>Your PDF is read on this phone and never uploaded.</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   step: { flex: 1, gap: 12 },
-  howTo: { marginTop: 18, borderWidth: 1, borderColor: palette.line, borderRadius: 16, padding: 16, gap: 10 },
+  howTo: { borderWidth: 1, borderColor: palette.line, borderRadius: 16, padding: 14, gap: 8 },
   howToTitle: { fontFamily: fonts.bodySemibold, fontSize: 14, color: palette.ink },
   howToRow: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   howToNumber: {
@@ -57,5 +64,7 @@ const styles = StyleSheet.create({
     color: palette.ink,
   },
   howToText: { flex: 1, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: palette.ink },
-  spacer: { flex: 1 },
+  byHand: { fontFamily: fonts.body, fontSize: 14, color: palette.muted, textAlign: "center" },
+  byHandAction: { fontFamily: fonts.bodySemibold, color: palette.ink },
+  privacy: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: palette.muted, textAlign: "center", marginTop: -4 },
 });
