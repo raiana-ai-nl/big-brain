@@ -13,6 +13,8 @@ export const palette = {
   skill: "#12a07c",
   company: "#d98a2b",
   school: "#c4477b",
+  interest: "#7b5cc4",
+  interestSoft: "#ece6f8",
 } as const;
 
 export const fonts = {

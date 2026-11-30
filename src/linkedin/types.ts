@@ -44,3 +44,6 @@ export type Profile = {
 };
 
 export type ListKey = "skills" | "certifications" | "honors" | "publications" | "patents";
+
+// What the person adds by hand after reviewing the PDF: topics to talk about and why they are at the event.
+export type ProfileExtras = { interests: string[]; goals: string[] };

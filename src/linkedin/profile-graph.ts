@@ -1,5 +1,5 @@
 import { transaction, type Statement } from "../../modules/relate-store";
-import type { ListKey, Profile } from "./types";
+import type { ListKey, Profile, ProfileExtras } from "./types";
 
 // Company, School, Skill etc. are shared nodes (MERGE on nameKey) so profiles connect;
 // Role and Study belong to one person, with ids like "<personId>:role:0" so per-person graphs merge.
@@ -16,9 +16,29 @@ export function nameKey(name: string | null): string | null {
   return name === null ? null : name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+const NO_EXTRAS: ProfileExtras = { interests: [], goals: [] };
+
+// Interests and goals are shared nodes too, so two people with the same interest connect.
+const EXTRAS: { key: keyof ProfileExtras; label: string; rel: string }[] = [
+  { key: "interests", label: "Interest", rel: "INTERESTED_IN" },
+  { key: "goals", label: "Goal", rel: "HAS_GOAL" },
+];
+
 // Saves the profile into the phone's Relate store in one transaction. A re-run replaces this person's profile.
-export async function saveProfile(p: Profile): Promise<void> {
-  await transaction(profileStatements(p));
+export async function saveProfile(p: Profile, extras: ProfileExtras = NO_EXTRAS): Promise<void> {
+  await transaction([...profileStatements(p), ...extraStatements(p, extras)]);
+}
+
+function extraStatements(p: Profile, extras: ProfileExtras): Statement[] {
+  if (!p.id) return [];
+  const { id } = p;
+  return EXTRAS.map(({ key, label, rel }) => ({
+    cypher: `MATCH (p:Person {id: $id})
+             UNWIND $items AS item
+             MERGE (n:${label} {key: item.key}) ON CREATE SET n.name = item.name
+             MERGE (p)-[:${rel}]->(n)`,
+    parameters: { id, items: extras[key].map((name) => ({ name, key: nameKey(name) })) },
+  }));
 }
 
 // The same Cypher as relate-test's saveProfile, as one list of statements.
