@@ -48,9 +48,9 @@ const rows = await query("MATCH (n:Note) RETURN n.title AS title");
 - iOS only: Relate publishes no Android build, and importing the module on Android or web throws.
 - Relate docs index: https://relatedb.ai/docs/llms.txt. Swift API: https://relatedb.ai/docs/reference/api/swift.md
 
-## Authentication (Firebase Auth)
+## Authentication (Firebase Auth, phone number)
 
-Sign-in uses Firebase Authentication through the Firebase JS SDK (`firebase` package). The connection is ready; no sign-in screen exists yet.
+Sign-in is by phone number with a one-time SMS code, through React Native Firebase (`@react-native-firebase/app` and `@react-native-firebase/auth`). The login screen asks for a name and a phone number, then for the 6-digit code.
 
 ```ts
 import { auth } from "@/lib/firebase";
@@ -59,13 +59,14 @@ import { useAuthSession } from "@/lib/useAuthSession";
 const { user, isLoading } = useAuthSession();
 ```
 
-- `src/lib/firebase.ts` initializes Firebase and exports `auth`. Pass it to the `firebase/auth` functions (`signInWithEmailAndPassword`, `createUserWithEmailAndPassword`, `signOut`).
-- `src/lib/useAuthSession.ts` exports `useAuthSession()`, which returns the signed-in `user` (or `null`) and `isLoading`, true until Firebase has restored the saved session.
-- The session is saved on the device with `@react-native-async-storage/async-storage`, so the user stays signed in between launches. It is a native package, so a development build is required.
-- Configuration comes from `.env.local` (git-ignored) with four variables: `EXPO_PUBLIC_FIREBASE_API_KEY`, `EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN`, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, `EXPO_PUBLIC_FIREBASE_APP_ID`. They are the Firebase web app configuration and are inlined into the app bundle, so they are not secrets. Read them only as `process.env.EXPO_PUBLIC_NAME`; destructured or dynamic access is not inlined.
-- Never add a Firebase service account key (a JSON with `private_key`) to this repo or to an `EXPO_PUBLIC_` variable. The app does not need it.
-- `tsconfig.json` maps `@firebase/auth` to its React Native typings. Without that entry TypeScript does not see `getReactNativePersistence`.
-- Docs: https://docs.expo.dev/guides/using-firebase.md and https://expo.fyi/firebase-js-auth-setup
+- `src/lib/firebase.ts` exports `auth` from `getAuth()`. Use the modular functions from `@react-native-firebase/auth` (`signInWithPhoneNumber`, `updateProfile`, `signOut`); types such as `User` and `ConfirmationResult` come from the same package.
+- `src/lib/useAuthSession.ts` returns the signed-in `user` (or `null`) and `isLoading`. Call `notifyProfileChanged()` after `updateProfile`, because `onAuthStateChanged` does not fire on profile changes.
+- `src/features/auth/usePhoneAuth.ts` sends the code and confirms it; the name is saved as the user's `displayName`.
+- The native SDK keeps the session on the device, and it needs a development build (`npx expo run:ios`), not Expo Go.
+- Configuration comes from `GoogleService-Info.plist` in the project root (`ios.googleServicesFile` in `app.json`), downloaded from the iOS app registered in the Firebase console for the bundle ID `ai.raiana.bigbrain`. The config plugins in `app.json` set up iOS, and `expo-build-properties` must keep `"useFrameworks": "dynamic"` (static frameworks break the build).
+- Phone sign-in must be turned on in the Firebase console. Real SMS needs the Blaze plan; for development, use the fictional "Phone numbers for testing" in the console, which never send an SMS. On the simulator, Firebase verifies the app with a reCAPTCHA page instead of a silent push.
+- Never add a Firebase service account key (a JSON with `private_key`) to this repo. The app does not need it.
+- Docs: https://rnfirebase.io/auth/phone-auth
 
 ## Building with EAS
 

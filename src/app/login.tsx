@@ -1,14 +1,22 @@
-import { Stack } from "expo-router";
+import { Redirect, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { View } from "react-native";
 
 import { LoginScreen } from "@/features/login/LoginScreen";
+import { useAuthSession } from "@/lib/useAuthSession";
+
+const HOME_ROUTE = "/home";
 
 export default function Login() {
+  const { user, isLoading } = useAuthSession();
+
+  if (user) return <Redirect href={HOME_ROUTE} />;
+
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
       <StatusBar style="dark" />
-      <LoginScreen />
+      {isLoading ? <View /> : <LoginScreen />}
     </>
   );
 }
