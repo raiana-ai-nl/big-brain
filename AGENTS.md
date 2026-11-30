@@ -71,7 +71,7 @@ const { user, isLoading } = useAuthSession();
 
 ## LinkedIn PDF import (iOS only)
 
-The "Upload PDF" test button on the `/import-pdf` screen (`src/app/import-pdf.tsx`, opened from "Import LinkedIn PDF" on home after sign-in) reads the PDF with `pickLinkedInProfile()` (`src/linkedin/import-pdf.ts`), shows the fields in `src/linkedin/ProfileReview.tsx`, and saves the graph only when the user taps "Create graph". The PDF is parsed on the phone and never leaves it; only the graph is stored.
+The onboarding at `/build-graph` (`src/features/build-graph/BuildGraphFlow.tsx`) reads the PDF with `pickLinkedInProfile()` (`src/linkedin/import-pdf.ts`), or starts from an empty profile when the person taps "Fill it in yourself". `EditStep` then asks five questions one at a time (name and bio, work and study, skills and languages, topics, why they are here) with a label-free graph growing underneath, and saves the graph only at the end. The PDF is parsed on the phone and never leaves it; only the graph is stored. Topics are saved as `(Person)-[:INTERESTED_IN]->(:Interest)` and "why you are here" answers as `(Person)-[:HAS_TARGET]->(:Target)`, both shared nodes keyed by name.
 
 1. `expo-document-picker` picks the PDF (copied into the app cache).
 2. `modules/pdf-rows/` is a local Expo module using Apple's PDFKit: `extractPdfRows(uri)` returns every text line as `{ page, size, x, y, text }`, with `y` at the baseline (PDF points, origin bottom-left).
@@ -79,6 +79,20 @@ The "Upload PDF" test button on the `/import-pdf` screen (`src/app/import-pdf.ts
 4. After the review, `src/linkedin/profile-graph.ts` (`saveProfile`) saves it into Relate in one transaction: shared `Company`, `School`, `Skill` … nodes merge on a normalised `key`; `Role` and `Study` get ids `<personId>:role:<n>` / `:study:<n>`. Re-importing replaces that person's profile.
 
 The parser and graph code are ported from the hackathon `relate-test` scripts. On two real exports they produce the same profile and graph as the pdf.js version there.
+
+## Big Brain server (sandbox)
+
+- `src/lib/big-brain-api.ts`: `bigBrain(method, path, body)` calls `/api/v1` with the signed-in user's Firebase ID token (`getIdToken(auth.currentUser)`). The address defaults to the hosted sandbox, `https://raiana-bigbrain.local:8443` (override with `EXPO_PUBLIC_BIG_BRAIN_URL`). Its certificate comes from a private mkcert CA on that machine: trust its `rootCA.pem` once per simulator (`xcrun simctl keychain booted add-root-cert rootCA.pem`) or phone (install the profile, then enable full trust).
+- `src/features/big-brain/device.ts`: `joinBigBrain(personId?)` registers this phone (`POST /devices/register`). The device id is created once and kept in the Relate store as an `AppDevice` node, which is not part of the profile graph and must not be pushed.
+- `src/features/big-brain/sync.ts`: `exportGraph()` reads the profile graph from Relate in the shape the server merges (node id = the node's own `id`, or `Label:key` for shared nodes; no nulls, no `AppDevice`), and `syncGraph(deviceId)` sends it to `POST /sync/push`. The export matches what the `relate-test` scripts send.
+- The "Join Big Brain" button on the dashboard does both in one tap: `joinBigBrain(personId)`, then `syncGraph(device.id)`. Both are safe to repeat; after the first time the button reads "Sync again".
+
+## Home: create the graph, then the dashboard
+
+`src/app/home.tsx` (after sign-in) has two states, decided by what is in the phone's Relate store:
+
+1. **No graph yet:** home redirects to the `/build-graph` onboarding. Saving returns to home.
+2. **Graph exists:** the dashboard. `src/features/dashboard/load-graph.ts` reads the person and everything linked to them (roles and studies folded into their company or school). `ProfileGraph.tsx` draws it with Skia in the onboarding colours: the person in the centre, the rest on two rings, no labels. Tapping a dot selects it and the card below shows its details. Join Big Brain, "Import again" (back to `/build-graph`) and Sign out sit under the card.
 
 ## Building with EAS
 
