@@ -1,10 +1,9 @@
 import { Redirect, Stack } from "expo-router";
-import { signOut } from "@react-native-firebase/auth";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { signOut } from "@/features/auth/sign-out";
 import { fonts, palette } from "@/features/onboarding/theme";
 import { useOnboardingFonts } from "@/features/onboarding/useOnboardingFonts";
-import { auth } from "@/lib/firebase";
 import { useAuthSession } from "@/lib/useAuthSession";
 
 const LOGIN_ROUTE = "/login";
@@ -20,8 +19,8 @@ export default function Home() {
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
       <Text style={styles.title}>{`You're in, ${user.displayName ?? "friend"}`}</Text>
-      <Text style={styles.note}>Signed in with {user.phoneNumber}. The app itself comes next.</Text>
-      <Pressable onPress={() => signOut(auth)} style={styles.button} accessibilityRole="button">
+      <Text style={styles.note}>Signed in as {user.email}. The app itself comes next.</Text>
+      <Pressable onPress={signOut} style={styles.button} accessibilityRole="button">
         <Text style={styles.buttonText}>Sign out</Text>
       </Pressable>
     </View>

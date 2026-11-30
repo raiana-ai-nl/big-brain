@@ -1,14 +1,14 @@
 const MESSAGES: Record<string, string> = {
-  "auth/invalid-phone-number": "Enter your number with the country code, like +31 6 12345678.",
-  "auth/missing-phone-number": "Enter your phone number.",
-  "auth/invalid-verification-code": "That code is not right. Check the SMS and try again.",
-  "auth/missing-verification-code": "Enter the 6-digit code from the SMS.",
-  "auth/code-expired": "That code has expired. Send a new one.",
-  "auth/session-expired": "That code has expired. Send a new one.",
+  "auth/email-already-in-use": "This email already has an account. Sign in instead.",
+  "auth/invalid-email": "Enter a valid email address.",
+  "auth/weak-password": "Use a password with at least 6 characters.",
+  "auth/invalid-credential": "Email or password is wrong.",
+  "auth/wrong-password": "Email or password is wrong.",
+  "auth/user-not-found": "Email or password is wrong.",
+  "auth/account-exists-with-different-credential": "This email already signs in another way. Use that method instead.",
   "auth/too-many-requests": "Too many attempts. Try again in a few minutes.",
-  "auth/quota-exceeded": "We can't send more codes right now. Try again later.",
   "auth/network-request-failed": "No connection. Check your internet and try again.",
-  "auth/operation-not-allowed": "Phone sign-in is not turned on for this app yet.",
+  "auth/operation-not-allowed": "This sign-in method is not turned on for this app yet.",
 };
 
 const FALLBACK = "Something went wrong. Try again.";

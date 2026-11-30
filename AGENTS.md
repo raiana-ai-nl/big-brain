@@ -48,9 +48,9 @@ const rows = await query("MATCH (n:Note) RETURN n.title AS title");
 - iOS only: Relate publishes no Android build, and importing the module on Android or web throws.
 - Relate docs index: https://relatedb.ai/docs/llms.txt. Swift API: https://relatedb.ai/docs/reference/api/swift.md
 
-## Authentication (Firebase Auth, phone number)
+## Authentication (Firebase Auth: Google or email and password)
 
-Sign-in is by phone number with a one-time SMS code, through React Native Firebase (`@react-native-firebase/app` and `@react-native-firebase/auth`). The login screen asks for a name and a phone number, then for the 6-digit code.
+People sign in with Google or with an email and password, through React Native Firebase (`@react-native-firebase/app` and `@react-native-firebase/auth`). Google uses `@react-native-google-signin/google-signin` to get a Google ID token, which signs in to Firebase. Creating an account by email asks for a name, an email and a password.
 
 ```ts
 import { auth } from "@/lib/firebase";
@@ -59,14 +59,14 @@ import { useAuthSession } from "@/lib/useAuthSession";
 const { user, isLoading } = useAuthSession();
 ```
 
-- `src/lib/firebase.ts` exports `auth` from `getAuth()`. Use the modular functions from `@react-native-firebase/auth` (`signInWithPhoneNumber`, `updateProfile`, `signOut`); types such as `User` and `ConfirmationResult` come from the same package.
+- `src/lib/firebase.ts` exports `auth` from `getAuth()`. Use the modular functions from `@react-native-firebase/auth`; types such as `User` come from the same package.
+- `src/features/auth/email-auth.ts` creates accounts and signs in by email; the name is saved as `displayName`. `src/features/auth/google-auth.ts` signs in with Google (a cancelled picker is not an error). `src/features/auth/sign-out.ts` signs out of Firebase, and of Google when that was the provider.
 - `src/lib/useAuthSession.ts` returns the signed-in `user` (or `null`) and `isLoading`. Call `notifyProfileChanged()` after `updateProfile`, because `onAuthStateChanged` does not fire on profile changes.
-- `src/features/auth/usePhoneAuth.ts` sends the code and confirms it; the name is saved as the user's `displayName`.
-- The native SDK keeps the session on the device, and it needs a development build (`npx expo run:ios`), not Expo Go.
-- Configuration comes from `GoogleService-Info.plist` in the project root (`ios.googleServicesFile` in `app.json`), downloaded from the iOS app registered in the Firebase console for the bundle ID `ai.raiana.bigbrain`. The config plugins in `app.json` set up iOS, and `expo-build-properties` must keep `"useFrameworks": "dynamic"` (static frameworks break the build).
-- Phone sign-in must be turned on in the Firebase console. Real SMS needs the Blaze plan; for development, use the fictional "Phone numbers for testing" in the console, which never send an SMS. On the simulator, Firebase verifies the app with a reCAPTCHA page instead of a silent push.
+- The native SDKs keep the session on the device and need a development build (`npx expo run:ios`), not Expo Go.
+- Configuration comes from `GoogleService-Info.plist` in the project root (`ios.googleServicesFile` in `app.json`), from the iOS app registered in the Firebase console for the bundle ID `ai.raiana.bigbrain`. The Google Sign-In config plugin has no options on purpose: it reads the client ID and URL scheme from that file. `expo-build-properties` must keep `"useFrameworks": "dynamic"` (static frameworks break the build).
+- Turn on the Google and Email/Password providers in the Firebase console (Authentication, Sign-in method).
 - Never add a Firebase service account key (a JSON with `private_key`) to this repo. The app does not need it.
-- Docs: https://rnfirebase.io/auth/phone-auth
+- Docs: https://rnfirebase.io/auth/social-auth and https://react-native-google-signin.github.io/docs/setting-up/expo
 
 ## Building with EAS
 

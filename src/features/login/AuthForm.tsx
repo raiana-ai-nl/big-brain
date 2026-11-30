@@ -1,20 +1,26 @@
 import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-import { usePhoneAuth } from "@/features/auth/usePhoneAuth";
+import { signInWithEmail, signUpWithEmail } from "@/features/auth/email-auth";
+import { signInWithGoogle } from "@/features/auth/google-auth";
+import { useAuthAction } from "@/features/auth/useAuthAction";
 import { fonts, palette } from "@/features/onboarding/theme";
 
-const CODE_LENGTH = 6;
-const E164_PATTERN = /^\+[1-9]\d{7,14}$/;
-const PHONE_SEPARATORS = /[\s\-().]/g;
+type Mode = "create" | "signIn";
+type Fields = { name: string; email: string; password: string };
 
-function normalizePhone(raw: string): string {
-  return raw.replace(PHONE_SEPARATORS, "");
-}
+const MIN_PASSWORD = 6;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function validateDetails(name: string, phone: string): string | null {
-  if (!name.trim()) return "Enter your name.";
-  if (!E164_PATTERN.test(phone)) return "Enter your number with the country code, like +31 6 12345678.";
+const COPY: Record<Mode, { submit: string; switchPrompt: string; switchAction: string }> = {
+  create: { submit: "Create account", switchPrompt: "Already have an account?", switchAction: "Sign in" },
+  signIn: { submit: "Sign in", switchPrompt: "New to Big Brain?", switchAction: "Create an account" },
+};
+
+function validate(mode: Mode, fields: Fields): string | null {
+  if (mode === "create" && !fields.name.trim()) return "Enter your name.";
+  if (!EMAIL_PATTERN.test(fields.email.trim())) return "Enter a valid email address.";
+  if (fields.password.length < MIN_PASSWORD) return `Use a password with at least ${MIN_PASSWORD} characters.`;
   return null;
 }
 
@@ -22,94 +28,122 @@ function Field(props: TextInputProps) {
   return <TextInput placeholderTextColor={palette.muted} style={styles.input} {...props} />;
 }
 
-function SubmitButton({ label, busy, onPress }: { label: string; busy: boolean; onPress: () => void }) {
+function GoogleButton({ busy, onPress }: { busy: boolean; onPress: () => void }) {
   return (
-    <Pressable style={[styles.submit, busy && styles.submitBusy]} onPress={onPress} disabled={busy} accessibilityRole="button">
-      {busy ? <ActivityIndicator color={palette.surface} /> : <Text style={styles.submitText}>{label}</Text>}
+    <Pressable style={[styles.google, busy && styles.inactive]} onPress={onPress} disabled={busy} accessibilityRole="button">
+      {busy ? (
+        <ActivityIndicator color={palette.ink} />
+      ) : (
+        <>
+          <Text style={styles.googleMark}>G</Text>
+          <Text style={styles.googleText}>Continue with Google</Text>
+        </>
+      )}
     </Pressable>
   );
 }
 
-function TextLink({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+function Divider() {
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" hitSlop={8}>
-      <Text style={styles.link}>{label}</Text>
-    </Pressable>
+    <View style={styles.divider}>
+      <View style={styles.dividerLine} />
+      <Text style={styles.dividerText}>or</Text>
+      <View style={styles.dividerLine} />
+    </View>
   );
 }
 
 export function AuthForm() {
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
-  const { busy, error, setError, codeSent, sendCode, confirmCode, changeNumber } = usePhoneAuth();
-  const normalizedPhone = normalizePhone(phone);
+  const [mode, setMode] = useState<Mode>("create");
+  const [fields, setFields] = useState<Fields>({ name: "", email: "", password: "" });
+  const email = useAuthAction();
+  const google = useAuthAction();
+  const copy = COPY[mode];
+  const busy = email.busy || google.busy;
+  const error = google.error ?? email.error;
 
-  const requestCode = () => {
-    const problem = validateDetails(name, normalizedPhone);
+  const update = (key: keyof Fields) => (value: string) => setFields((current) => ({ ...current, [key]: value }));
+
+  const submit = () => {
+    google.setError(null);
+    const problem = validate(mode, fields);
     if (problem) {
-      setError(problem);
+      email.setError(problem);
       return;
     }
-    setCode("");
-    sendCode(normalizedPhone);
+    email.run(() => (mode === "create" ? signUpWithEmail(fields) : signInWithEmail(fields)));
   };
 
-  const verify = () => {
-    if (code.length !== CODE_LENGTH) {
-      setError(`Enter the ${CODE_LENGTH}-digit code from the SMS.`);
-      return;
-    }
-    confirmCode(code, name.trim());
+  const continueWithGoogle = () => {
+    email.setError(null);
+    google.run(signInWithGoogle);
   };
 
-  if (codeSent) {
-    return (
-      <View style={styles.form}>
-        <Text style={styles.hint}>Enter the code we sent to {normalizedPhone}.</Text>
-        <Field
-          value={code}
-          onChangeText={setCode}
-          placeholder="6-digit code"
-          keyboardType="number-pad"
-          textContentType="oneTimeCode"
-          autoComplete="sms-otp"
-          maxLength={CODE_LENGTH}
-          returnKeyType="go"
-          onSubmitEditing={verify}
-        />
-        {error && <Text style={styles.error}>{error}</Text>}
-        <SubmitButton label="Verify" busy={busy} onPress={verify} />
-        <View style={styles.links}>
-          <TextLink label="Resend code" onPress={requestCode} disabled={busy} />
-          <TextLink label="Change number" onPress={changeNumber} disabled={busy} />
-        </View>
-      </View>
-    );
-  }
+  const switchMode = () => {
+    email.setError(null);
+    google.setError(null);
+    setMode(mode === "create" ? "signIn" : "create");
+  };
 
   return (
     <View style={styles.form}>
-      <Field value={name} onChangeText={setName} placeholder="Name" autoComplete="name" textContentType="name" returnKeyType="next" />
+      <GoogleButton busy={google.busy} onPress={continueWithGoogle} />
+      <Divider />
+      {mode === "create" && (
+        <Field value={fields.name} onChangeText={update("name")} placeholder="Name" autoComplete="name" textContentType="name" returnKeyType="next" />
+      )}
       <Field
-        value={phone}
-        onChangeText={setPhone}
-        placeholder="Phone number, like +31 6 12345678"
-        keyboardType="phone-pad"
-        autoComplete="tel"
-        textContentType="telephoneNumber"
+        value={fields.email}
+        onChangeText={update("email")}
+        placeholder="Email"
+        autoComplete="email"
+        textContentType="emailAddress"
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="next"
+      />
+      <Field
+        value={fields.password}
+        onChangeText={update("password")}
+        placeholder="Password"
+        secureTextEntry
+        autoComplete={mode === "create" ? "new-password" : "current-password"}
+        textContentType={mode === "create" ? "newPassword" : "password"}
         returnKeyType="go"
-        onSubmitEditing={requestCode}
+        onSubmitEditing={submit}
       />
       {error && <Text style={styles.error}>{error}</Text>}
-      <SubmitButton label="Send code" busy={busy} onPress={requestCode} />
-      <Text style={styles.fine}>{"We'll text you a 6-digit code. Standard SMS rates may apply."}</Text>
+      <Pressable style={[styles.submit, busy && styles.inactive]} onPress={submit} disabled={busy} accessibilityRole="button">
+        {email.busy ? <ActivityIndicator color={palette.surface} /> : <Text style={styles.submitText}>{copy.submit}</Text>}
+      </Pressable>
+      <Pressable onPress={switchMode} accessibilityRole="button" hitSlop={8}>
+        <Text style={styles.switch}>
+          {copy.switchPrompt} <Text style={styles.switchAction}>{copy.switchAction}</Text>
+        </Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   form: { gap: 10, marginTop: 18 },
+  google: {
+    height: 50,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: palette.line,
+    backgroundColor: palette.surface,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+  googleMark: { fontFamily: fonts.bodySemibold, fontSize: 17, color: palette.person },
+  googleText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.ink },
+  divider: { flexDirection: "row", alignItems: "center", gap: 10, marginVertical: 2 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: palette.line },
+  dividerText: { fontFamily: fonts.body, fontSize: 12, color: palette.muted },
   input: {
     height: 48,
     borderWidth: 1,
@@ -121,12 +155,10 @@ const styles = StyleSheet.create({
     color: palette.ink,
     backgroundColor: palette.surface,
   },
-  hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: palette.muted },
   error: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: palette.school },
   submit: { height: 50, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: palette.ink, marginTop: 4 },
-  submitBusy: { opacity: 0.7 },
+  inactive: { opacity: 0.6 },
   submitText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.surface },
-  links: { flexDirection: "row", justifyContent: "space-between", marginTop: 6 },
-  link: { fontFamily: fonts.bodySemibold, fontSize: 13, color: palette.ink },
-  fine: { fontFamily: fonts.body, fontSize: 12, color: palette.muted, textAlign: "center", marginTop: 6 },
+  switch: { fontFamily: fonts.body, fontSize: 13, color: palette.muted, textAlign: "center", marginTop: 6 },
+  switchAction: { fontFamily: fonts.bodySemibold, color: palette.ink },
 });
