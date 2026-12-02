@@ -8,7 +8,7 @@ import { useOwnGraph } from "@/features/home/useOwnGraph";
 import { AnonAvatar } from "@/features/matches/AnonAvatar";
 import { DecisionButtons } from "@/features/matches/DecisionButtons";
 import { MatchDetailSkeleton } from "@/features/matches/MatchSkeletons";
-import { ago, fitText, hasFit, sharedCount } from "@/features/matches/match-format";
+import { fitText, hasFit, sharedCount, whenAndWhere } from "@/features/matches/match-format";
 import { ReasonGroups } from "@/features/matches/ReasonGroups";
 import { SharedGraph } from "@/features/matches/SharedGraph";
 import { useMatch } from "@/features/matches/useMatch";
@@ -71,7 +71,7 @@ export default function MatchDetail() {
             </View>
             <Text style={styles.backText}>Matches</Text>
           </Pressable>
-          {match && <Text style={styles.when}>{ago(match.createdAt)}</Text>}
+          {match && <Text style={styles.when}>{whenAndWhere(match)}</Text>}
         </View>
 
         {!match && !error && <MatchDetailSkeleton />}

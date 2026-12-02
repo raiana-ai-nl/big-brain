@@ -8,7 +8,7 @@ import { fonts, palette } from "@/features/onboarding/theme";
 import { AnonAvatar } from "./AnonAvatar";
 import { DecisionButtons } from "./DecisionButtons";
 import { FitBadge } from "./FitBadge";
-import { ago, fitText, hasFit, initials, isNew, sharedCount, topShared } from "./match-format";
+import { ago, fitText, hasFit, initials, isNew, sharedCount, topShared, whenAndWhere } from "./match-format";
 import { ReasonGroups } from "./ReasonGroups";
 
 function useOpen(match: Match) {
@@ -32,7 +32,7 @@ export function ReviewCard({ match, onDecide }: { match: Match; onDecide: (accep
             <Text style={styles.title}>Worth meeting</Text>
             {isNew(match) && <Text style={styles.new}>new</Text>}
           </View>
-          <Text style={styles.when}>{ago(match.createdAt)}</Text>
+          <Text style={styles.when}>{whenAndWhere(match)}</Text>
         </View>
         <FitBadge match={match} />
       </View>
