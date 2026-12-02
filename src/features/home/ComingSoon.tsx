@@ -4,10 +4,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 // A tab that exists in the menu but has no page yet.
-export function ComingSoon({ title, body }: { title: string; body: string }) {
+export function ComingSoon({ title, body, topGap = 0 }: { title: string; body: string; topGap?: number }) {
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 16 }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + 16 + topGap }]}>
       <Text style={styles.title}>{title}</Text>
       <View style={styles.empty}>
         <Text style={styles.emptyTitle}>Coming soon</Text>
