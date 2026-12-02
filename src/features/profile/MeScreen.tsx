@@ -1,3 +1,4 @@
+import { BlurView } from "expo-blur";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -19,6 +20,7 @@ import { Toast } from "./Toast";
 import { useMyProfile } from "./useMyProfile";
 
 const GRAPH_HEIGHT = 240;
+const SHOWN_ROLES = 3;
 const PDF_KEPT = "Read your new LinkedIn PDF. Your interests and what you're looking for stay the same. ";
 const SAVE_FAILED: Notice = { title: "Couldn't save", body: "Your graph on this phone didn't change. Try again.", tone: "problem" };
 
@@ -110,7 +112,7 @@ export function MeScreen() {
             <Text style={styles.linkedInTitle}>From your LinkedIn</Text>
             <Text style={styles.pdfTag}>{pdfDate(profile.pdfReadAt)}</Text>
           </View>
-          <LinkedInFacts facts={profile} showKinds={false} />
+          <LinkedInFacts facts={profile} showKinds={false} maxRoles={SHOWN_ROLES} />
         </View>
 
         <Text style={styles.section}>Your code</Text>
@@ -127,6 +129,7 @@ export function MeScreen() {
         onCancel={() => setEditing(null)}
         onSave={saveList}
       />
+      <BlurView intensity={30} tint="light" style={[styles.statusFade, { height: insets.top }]} />
       <Toast notice={notice} onHide={hideNotice} />
     </View>
   );
@@ -134,6 +137,7 @@ export function MeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.surface },
+  statusFade: { position: "absolute", top: 0, left: 0, right: 0, backgroundColor: "rgba(251, 251, 253, 0.7)" },
   content: { paddingHorizontal: 22, gap: 22 },
   graphBox: { backgroundColor: "#f1f3f7", borderRadius: 22, marginTop: -6 },
   graph: { aspectRatio: undefined, height: GRAPH_HEIGHT },

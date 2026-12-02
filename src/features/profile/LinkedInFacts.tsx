@@ -11,15 +11,21 @@ function join(parts: (string | null)[], separator: string): string | null {
   return parts.filter(Boolean).join(separator) || null;
 }
 
-function rowsOf({ roles, studies, languages }: Facts): Row[] {
+function moreRoles(count: number): Row[] {
+  if (count <= 0) return [];
+  return [{ key: "more-roles", kind: "work", color: palette.company, title: `+${count} more ${count === 1 ? "role" : "roles"}`, detail: null }];
+}
+
+function rowsOf({ roles, studies, languages }: Facts, maxRoles: number): Row[] {
   return [
-    ...roles.map((role, i) => ({
+    ...roles.slice(0, maxRoles).map((role, i) => ({
       key: `role-${i}`,
       kind: "work",
       color: palette.company,
       title: join([role.title, role.company], " · ") ?? "Role",
       detail: role.dates ?? (role.current ? "Current" : null),
     })),
+    ...moreRoles(roles.length - maxRoles),
     ...studies.map((study, i) => ({
       key: `study-${i}`,
       kind: "education",
@@ -32,10 +38,10 @@ function rowsOf({ roles, studies, languages }: Facts): Row[] {
 }
 
 // Work, education and languages as read from the LinkedIn PDF. Read-only: a new PDF changes them.
-export function LinkedInFacts({ facts, showKinds = true }: { facts: Facts; showKinds?: boolean }) {
+export function LinkedInFacts({ facts, showKinds = true, maxRoles = Infinity }: { facts: Facts; showKinds?: boolean; maxRoles?: number }) {
   return (
     <View>
-      {rowsOf(facts).map((row) => (
+      {rowsOf(facts, maxRoles).map((row) => (
         <View key={row.key} style={styles.row}>
           <View style={[styles.dot, { backgroundColor: row.color }]} />
           <View style={styles.text}>
