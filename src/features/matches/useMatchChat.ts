@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { onMatchesChanged } from "@/features/home/match-updates";
 import { bigBrain } from "@/lib/big-brain-api";
 
 // A chat message as the server sends it: `mine` says which side wrote it.
@@ -19,7 +20,7 @@ function merged(current: ChatMessage[], incoming: ChatMessage[]): ChatMessage[] 
 }
 
 // The chat with a match. It exists only once both accepted, so pass `open` as false until then.
-// While open it asks the server every few seconds for messages after the last one it has.
+// While open it asks the server every few seconds for messages after the last one it has, and right away on a push.
 export function useMatchChat(matchId: string | undefined, open: boolean): ChatState {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sending, setSending] = useState(false);
@@ -43,9 +44,11 @@ export function useMatchChat(matchId: string | undefined, open: boolean): ChatSt
         .catch((e) => active && setError(message(e)));
     load();
     const timer = setInterval(load, POLL_MS);
+    const stopPushes = onMatchesChanged(load);
     return () => {
       active = false;
       clearInterval(timer);
+      stopPushes();
     };
   }, [matchId, open]);
 

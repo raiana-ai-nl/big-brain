@@ -57,3 +57,12 @@ export function sharedCount(match: Match): number {
 export function topShared(match: Match): string | undefined {
   return match.sharedSkills[0] ?? match.sharedInterests[0] ?? match.sharedLanguages[0];
 }
+
+export function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
+}

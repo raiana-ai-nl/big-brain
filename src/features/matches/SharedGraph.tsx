@@ -27,7 +27,7 @@ function fan(centreX: number, centreY: number, colors: string[], towardsRight: b
 }
 
 // A mix of kinds from your own graph, so your side shows companies, schools, skills and topics, not just the first few nodes.
-function mixedColors(graph: DashboardGraph, count: number): string[] {
+export function mixedColors(graph: DashboardGraph, count: number): string[] {
   const byKind = new Map<string, string[]>();
   graph.nodes.slice(1).forEach((node) => {
     const list = byKind.get(node.kind) ?? [];

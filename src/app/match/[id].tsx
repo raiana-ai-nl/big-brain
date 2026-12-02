@@ -7,7 +7,6 @@ import type { Match } from "@/features/home/useMatches";
 import { useOwnGraph } from "@/features/home/useOwnGraph";
 import { AnonAvatar } from "@/features/matches/AnonAvatar";
 import { DecisionButtons } from "@/features/matches/DecisionButtons";
-import { MatchChat } from "@/features/matches/MatchChat";
 import { MatchDetailSkeleton } from "@/features/matches/MatchSkeletons";
 import { ago, fitText, hasFit, sharedCount } from "@/features/matches/match-format";
 import { ReasonGroups } from "@/features/matches/ReasonGroups";
@@ -19,7 +18,7 @@ const MATCHES_ROUTE = "/matches";
 const ME_ROUTE = "/me";
 
 function outcome(match: Match): string | null {
-  if (match.status === "ACCEPTED") return `It's a match. ${match.person?.name ?? "They"} said yes too. Agree below where to meet.`;
+  if (match.status === "ACCEPTED") return `It's a match. ${match.person?.name ?? "They"} said yes too. Start a chat to pick a place to meet.`;
   if (match.myDecision === "ACCEPTED") return "You said yes. If they say yes too, you'll get a notification and see who they are.";
   if (match.myDecision === "DECLINED") return "You passed on this match.";
   return null;
@@ -57,16 +56,14 @@ export default function MatchDetail() {
   const { match, error, deciding, decide } = useMatch(id);
   const back = () => (router.canGoBack() ? router.back() : router.replace(MATCHES_ROUTE));
   const pending = match?.myDecision === "PENDING";
+  const accepted = match?.status === "ACCEPTED";
+  const openChat = () => router.push({ pathname: "/chat/[id]", params: { id } });
   const result = match ? outcome(match) : null;
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + (pending ? 100 : 32) }}
-        keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
-      >
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + (pending || accepted ? 100 : 32) }}>
         <View style={styles.topRow}>
           <Pressable onPress={back} style={styles.back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back to matches">
             <View style={styles.flip}>
@@ -92,7 +89,6 @@ export default function MatchDetail() {
                 Their name and the rest of their graph stay hidden until you <Text style={styles.whyBold}>both press Meet</Text>.
               </Text>
             )}
-            {match.status === "ACCEPTED" && <MatchChat matchId={match.id} name={match.person?.name ?? "your match"} />}
             {match.status === "ACCEPTED" &&
               (match.met ? (
                 <Text style={styles.result}>You two met in person, and swapped your graphs.</Text>
@@ -108,6 +104,14 @@ export default function MatchDetail() {
       {match && pending && (
         <View style={[styles.actions, { paddingBottom: insets.bottom + 12 }]}>
           <DecisionButtons onDecide={decide} disabled={deciding} tall />
+        </View>
+      )}
+      {match && accepted && (
+        <View style={[styles.actions, { paddingBottom: insets.bottom + 12 }]}>
+          <Pressable style={styles.chat} onPress={openChat} accessibilityRole="button">
+            <Icon name="chat" size={18} color={palette.surface} />
+            <Text style={styles.chatText}>Start chatting</Text>
+          </Pressable>
         </View>
       )}
     </View>
@@ -134,6 +138,8 @@ const styles = StyleSheet.create({
   why: { backgroundColor: "#f1f3f7", borderRadius: 16, padding: 14, fontFamily: fonts.body, fontSize: 13.5, lineHeight: 20, color: palette.inkSoft },
   whyBold: { fontFamily: fonts.bodySemibold, color: palette.ink },
   result: { backgroundColor: palette.accentSoft, borderRadius: 16, padding: 14, fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: palette.ink },
+  chat: { height: 50, borderRadius: 14, backgroundColor: palette.person, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  chatText: { fontFamily: fonts.bodySemibold, fontSize: 15, color: palette.surface },
   meet: { gap: 4, borderWidth: 1, borderColor: palette.line, borderRadius: 16, padding: 14 },
   meetTitle: { fontFamily: fonts.bodySemibold, fontSize: 14, color: palette.ink },
   meetBody: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 20, color: palette.muted },
