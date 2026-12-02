@@ -102,7 +102,7 @@ export function profileStatements(p: Profile): Statement[] {
     // A re-run replaces this person's profile; shared nodes and their meetings stay.
     { cypher: "MATCH (:Person {id: $id})-[:HELD|STUDIED]->(x) DETACH DELETE x", parameters: { id } },
     {
-      cypher: "MATCH (:Person {id: $id})-[r]->() WHERE NOT type(r) IN ['ORGANISED', 'ATTENDED'] DELETE r",
+      cypher: "MATCH (:Person {id: $id})-[r]->() WHERE NOT type(r) IN ['ORGANISED', 'ATTENDED', 'MET'] DELETE r",
       parameters: { id },
     },
     // WORKED_AT is a shortcut derived from the roles: one per company, with the overall period below.

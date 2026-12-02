@@ -51,6 +51,8 @@ async function confirmReceived(push: Push, deviceId: string): Promise<void> {
       await bigBrain("POST", `/meetups/${encodeURIComponent(meetupId)}/received`, { deviceId });
       return;
     }
+    // A chat message needs no receipt: the chat itself shows it arrived.
+    if (event === "MATCH_MESSAGE") return;
     if (typeof matchId !== "string" || typeof event !== "string") return;
     await bigBrain("POST", `/matches/${encodeURIComponent(matchId)}/received`, { deviceId, event });
   } catch {

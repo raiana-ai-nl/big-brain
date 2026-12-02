@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 
 import { normalise, type Match } from "@/features/home/useMatches";
 import { bigBrain } from "@/lib/big-brain-api";
@@ -13,16 +14,19 @@ export function useMatch(id: string | undefined): MatchState {
   const [error, setError] = useState<string | null>(null);
   const [deciding, setDeciding] = useState(false);
 
-  useEffect(() => {
-    if (!id) return;
-    let active = true;
-    bigBrain<Match>("GET", `/matches/${encodeURIComponent(id)}`)
-      .then((loaded) => active && setMatch(normalise(loaded)))
-      .catch((e) => active && setError(message(e)));
-    return () => {
-      active = false;
-    };
-  }, [id]);
+  // Reloads when the page comes back into view, so it shows what changed meanwhile (the two met).
+  useFocusEffect(
+    useCallback(() => {
+      if (!id) return;
+      let active = true;
+      bigBrain<Match>("GET", `/matches/${encodeURIComponent(id)}`)
+        .then((loaded) => active && setMatch(normalise(loaded)))
+        .catch((e) => active && setError(message(e)));
+      return () => {
+        active = false;
+      };
+    }, [id]),
+  );
 
   const decide = useCallback(
     async (accept: boolean) => {
