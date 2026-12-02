@@ -15,6 +15,8 @@ import { getMeeting, updateMeeting, type Meeting, type MeetingParticipant } from
 //   (participant:Person {id, name})-[:ATTENDED]->(:Meeting)        everyone who joined by QR code
 //   (:Person)-[:MET {since, via}]->(participant:Person)            unless the two met already
 //
+// On a participant's phone, a meeting they joined gets the same shape from their side (saveMeetingToGraph).
+//
 // Interest is the existing shared node: keyed by its normalised name, so a topic from a meeting and the
 // same topic typed in the onboarding (or found by someone else) are one node, here and in Big Brain.
 // The transcript stays on the phone; only the meeting's metadata and topics go into the graph.
@@ -56,13 +58,20 @@ export function participantStatements(personId: string, graphId: string, partici
 
 // Writes the meeting into the phone's Relate store in one transaction. Safe to repeat: the meeting
 // node merges on its id and its DISCUSSED links are replaced.
+//
+// A meeting this phone joined (meeting.organiser) is the organiser's meeting node, under its id from Big
+// Brain: this person ATTENDED it, the organiser ORGANISED and ATTENDED it, the two MET (unless they had),
+// and its topics become this person's interests, as they did for the organiser.
 export async function saveMeetingToGraph(meeting: Meeting): Promise<{ personId: string; graphId: string }> {
   const person = await personId();
-  const graphId = meetingNodeId(person, meeting.id);
-  const durationMs = meeting.chunks.reduce((sum, c) => sum + c.durationMs, 0);
+  const joined = meeting.organiser;
+  if (joined && !meeting.graphId) throw new Error("This joined meeting has no id from Big Brain");
+  const graphId = joined ? meeting.graphId! : meetingNodeId(person, meeting.id);
+  const durationMs = meeting.chunks.length > 0 ? meeting.chunks.reduce((sum, c) => sum + c.durationMs, 0) : (meeting.durationMs ?? 0);
   const topics = (meeting.topics ?? [])
     .map((t) => ({ name: t.name, key: nameKey(t.name), rank: t.rank, frequency: t.frequency, depth: t.depth }))
     .filter((t) => t.key);
+  const now = new Date().toISOString();
 
   await transaction([
     {
@@ -70,7 +79,6 @@ export async function saveMeetingToGraph(meeting: Meeting): Promise<{ personId: 
                MERGE (m:Meeting {id: $id})
                SET m.title = $title, m.startedAt = $startedAt, m.endedAt = $endedAt,
                    m.durationMs = $durationMs, m.languages = $languages
-               MERGE (p)-[:ORGANISED]->(m)
                MERGE (p)-[:ATTENDED]->(m)`,
       parameters: {
         personId: person,
@@ -82,6 +90,14 @@ export async function saveMeetingToGraph(meeting: Meeting): Promise<{ personId: 
         languages: meeting.languages ?? [],
       },
     },
+    ...(joined
+      ? []
+      : [
+          {
+            cypher: `MATCH (p:Person {id: $personId}), (m:Meeting {id: $id}) MERGE (p)-[:ORGANISED]->(m)`,
+            parameters: { personId: person, id: graphId },
+          },
+        ]),
     { cypher: "MATCH (:Meeting {id: $id})-[d:DISCUSSED]->() DELETE d", parameters: { id: graphId } },
     {
       cypher: `MATCH (p:Person {id: $personId}), (m:Meeting {id: $id})
@@ -91,7 +107,17 @@ export async function saveMeetingToGraph(meeting: Meeting): Promise<{ personId: 
                MERGE (p)-[:INTERESTED_IN]->(i)`,
       parameters: { personId: person, id: graphId, topics },
     },
-    ...participantStatements(person, graphId, meeting.participants ?? [], new Date().toISOString()),
+    // The organiser of a joined meeting is met the same way the organiser met this person.
+    ...participantStatements(person, graphId, joined ? [{ ...joined, joinedAt: now }] : (meeting.participants ?? []), now),
+    // After participantStatements, which creates the organiser's Person on this phone.
+    ...(joined
+      ? [
+          {
+            cypher: `MATCH (o:Person {id: $id}), (m:Meeting {id: $meeting}) MERGE (o)-[:ORGANISED]->(m)`,
+            parameters: { id: joined.personId, meeting: graphId },
+          },
+        ]
+      : []),
   ]);
   return { personId: person, graphId };
 }
