@@ -1,0 +1,193 @@
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import { useRef } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
+
+import { useMeeting, type Meeting, type MeetingChunk } from "@/features/meeting/meeting-store";
+import { retryFailedChunks } from "@/features/meeting/transcription-queue";
+import { useMeetingRecorder } from "@/features/meeting/useMeetingRecorder";
+import { fonts, palette } from "@/features/onboarding/theme";
+import { useOnboardingFonts } from "@/features/onboarding/useOnboardingFonts";
+
+const RECORDING_RED = "#d64545";
+
+const clock = (ms: number) => {
+  const total = Math.floor(ms / 1000);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+};
+
+function statusLine(meeting: Meeting, recording: boolean): string {
+  const done = meeting.chunks.filter((c) => c.status === "done").length;
+  if (recording) return "Recording. The transcript fills in as you talk.";
+  switch (meeting.status) {
+    case "ready":
+      return "Start recording when everyone is ready.";
+    case "recording":
+    case "transcribing":
+      return `Finishing the transcript: ${done} of ${meeting.chunks.length} parts done.`;
+    case "done":
+      return "Transcript saved on this phone.";
+  }
+}
+
+function ChunkText({ chunk }: { chunk: MeetingChunk }) {
+  const at = <Text style={styles.at}>{clock(chunk.offsetMs)} </Text>;
+  switch (chunk.status) {
+    case "done":
+      return (
+        <Text style={styles.text}>
+          {at}
+          {chunk.text || <Text style={styles.muted}>(nothing said)</Text>}
+        </Text>
+      );
+    case "failed":
+      return (
+        <Text style={[styles.text, styles.failed]}>
+          {at}
+          Could not transcribe: {chunk.error}
+        </Text>
+      );
+    default:
+      return (
+        <Text style={[styles.text, styles.muted]}>
+          {at}
+          {chunk.status === "transcribing" ? "Transcribing…" : "Waiting to transcribe…"}
+        </Text>
+      );
+  }
+}
+
+export default function MeetingScreen() {
+  useOnboardingFonts();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const meeting = useMeeting(id);
+  const recorder = useMeetingRecorder(id);
+  const scroll = useRef<ScrollViewInstance>(null);
+
+  if (!meeting) {
+    return (
+      <View style={styles.screen}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <Text style={styles.title}>Meeting not found</Text>
+        <Pressable onPress={() => router.back()} style={styles.button} accessibilityRole="button">
+          <Text style={styles.buttonText}>Back</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const busy = recorder.phase !== "idle";
+  const recording = recorder.phase === "recording";
+  const canRecord = meeting.status === "ready";
+  const chunks = [...meeting.chunks].sort((a, b) => a.index - b.index);
+  const failed = chunks.some((c) => c.status === "failed");
+
+  return (
+    <View style={styles.screen}>
+      {/* No swipe-back while recording: leaving would cut the recording off. */}
+      <Stack.Screen options={{ headerShown: false, gestureEnabled: !busy }} />
+
+      <View style={styles.header}>
+        <Pressable onPress={() => router.back()} disabled={busy} hitSlop={12} accessibilityRole="button">
+          <Text style={[styles.back, busy && styles.disabled]}>‹ Back</Text>
+        </Pressable>
+        <Text style={styles.title} numberOfLines={1}>
+          {meeting.title}
+        </Text>
+      </View>
+
+      {/* Participants will scan a QR code here to join the meeting. */}
+      <View style={styles.qr}>
+        <Text style={styles.qrLabel}>QR CODE</Text>
+        <Text style={styles.muted}>Participants will scan here to join.</Text>
+      </View>
+
+      {canRecord || busy ? (
+        <View style={styles.recorder}>
+          <View style={styles.clockRow}>
+            {recording && <View style={styles.dot} />}
+            <Text style={styles.clock}>{clock(recorder.elapsedMs)}</Text>
+          </View>
+          <View style={styles.meter}>
+            <View style={[styles.meterFill, { width: `${Math.round(recorder.level * 100)}%` }]} />
+          </View>
+          <Pressable
+            onPress={recording ? recorder.stop : recorder.start}
+            disabled={recorder.phase === "starting" || recorder.phase === "stopping"}
+            style={[styles.button, recording ? styles.stop : styles.primary]}
+            accessibilityRole="button"
+          >
+            <Text style={[styles.buttonText, styles.primaryText]}>
+              {recorder.phase === "starting"
+                ? "Starting…"
+                : recorder.phase === "stopping"
+                  ? "Saving…"
+                  : recording
+                    ? "Stop meeting"
+                    : "Start recording"}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {recorder.error && <Text style={[styles.note, styles.failed]}>{recorder.error}</Text>}
+      <Text style={styles.note}>{statusLine(meeting, recording)}</Text>
+      {failed && !busy && (
+        <Pressable onPress={() => retryFailedChunks(meeting.id)} style={styles.button} accessibilityRole="button">
+          <Text style={styles.buttonText}>Retry failed parts</Text>
+        </Pressable>
+      )}
+
+      <ScrollView
+        ref={scroll}
+        style={styles.transcript}
+        contentContainerStyle={styles.transcriptContent}
+        onContentSizeChange={() => recording && scroll.current?.scrollToEnd({ animated: true })}
+      >
+        {chunks.map((chunk) => (
+          <ChunkText key={chunk.index} chunk={chunk} />
+        ))}
+        {recording && <Text style={[styles.text, styles.muted]}>Listening…</Text>}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, gap: 12, paddingHorizontal: 24, paddingTop: 64, paddingBottom: 24, backgroundColor: palette.surface },
+  header: { gap: 6 },
+  back: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.ink },
+  disabled: { opacity: 0.3 },
+  title: { fontFamily: fonts.display, fontSize: 24, color: palette.ink },
+  qr: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    height: 140,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    borderColor: palette.line,
+    borderRadius: 12,
+  },
+  qrLabel: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted },
+  recorder: { gap: 10, borderWidth: 1, borderColor: palette.line, borderRadius: 12, padding: 16 },
+  clockRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: RECORDING_RED },
+  clock: { fontFamily: fonts.mono, fontSize: 32, color: palette.ink, fontVariant: ["tabular-nums"] },
+  meter: { height: 6, borderRadius: 3, backgroundColor: palette.veil, overflow: "hidden" },
+  meterFill: { height: 6, borderRadius: 3, backgroundColor: palette.accent },
+  note: { fontFamily: fonts.body, fontSize: 13, color: palette.muted, textAlign: "center" },
+  transcript: { flex: 1, borderTopWidth: 1, borderColor: palette.line },
+  transcriptContent: { gap: 12, paddingVertical: 12 },
+  text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: palette.ink },
+  at: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted },
+  muted: { color: palette.muted },
+  failed: { color: RECORDING_RED },
+  button: { alignItems: "center", borderWidth: 1, borderColor: palette.line, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  buttonText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.ink },
+  primary: { backgroundColor: palette.ink, borderColor: palette.ink },
+  stop: { backgroundColor: RECORDING_RED, borderColor: RECORDING_RED },
+  primaryText: { color: palette.surface },
+});

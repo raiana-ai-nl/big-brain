@@ -1,4 +1,4 @@
-import { Link, Redirect, Stack, useFocusEffect } from "expo-router";
+import { Link, Redirect, router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -7,12 +7,14 @@ import { joinBigBrain } from "@/features/big-brain/device";
 import { syncGraph } from "@/features/big-brain/sync";
 import { loadDashboardGraph, type DashboardGraph, type NodeKind } from "@/features/dashboard/load-graph";
 import { KIND_COLORS, ProfileGraph } from "@/features/dashboard/ProfileGraph";
+import { createMeeting } from "@/features/meeting/meeting-store";
 import { fonts, palette } from "@/features/onboarding/theme";
 import { useOnboardingFonts } from "@/features/onboarding/useOnboardingFonts";
 import { useAuthSession } from "@/lib/useAuthSession";
 
 const LOGIN_ROUTE = "/login";
 const BUILD_GRAPH_ROUTE = "/build-graph";
+const MEETINGS_ROUTE = "/meetings";
 const KIND_NAMES: Record<NodeKind, string> = {
   person: "You",
   interest: "Topic",
@@ -70,6 +72,15 @@ export default function Home() {
     }
   }
 
+  function onNewMeeting() {
+    try {
+      const meeting = createMeeting();
+      router.push({ pathname: "/meeting/[id]", params: { id: meeting.id } });
+    } catch (error) {
+      Alert.alert("Could not create the meeting", message(error));
+    }
+  }
+
   if (isLoading || !fontsLoaded || graph === undefined) return <View style={styles.screen} />;
   if (!user) return <Redirect href={LOGIN_ROUTE} />;
 
@@ -102,6 +113,16 @@ export default function Home() {
       </View>
 
       <View style={styles.actions}>
+        <View style={styles.row}>
+          <Pressable onPress={onNewMeeting} style={[styles.button, styles.grow]} accessibilityRole="button">
+            <Text style={styles.buttonText}>New meeting</Text>
+          </Pressable>
+          <Link href={MEETINGS_ROUTE} asChild>
+            <Pressable style={styles.button} accessibilityRole="button">
+              <Text style={styles.buttonText}>Meetings</Text>
+            </Pressable>
+          </Link>
+        </View>
         <Pressable onPress={onJoin} disabled={joining} style={[styles.button, styles.primary]} accessibilityRole="button">
           <Text style={[styles.buttonText, styles.primaryText]}>
             {joining ? "Joining and syncing…" : joined ? "Sync again" : "Join Big Brain"}
@@ -134,6 +155,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", justifyContent: "center", gap: 10 },
   button: { alignItems: "center", borderWidth: 1, borderColor: palette.line, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 },
   buttonText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: palette.ink },
+  grow: { flex: 1 },
   primary: { backgroundColor: palette.ink, borderColor: palette.ink },
   primaryText: { color: palette.surface },
 });
