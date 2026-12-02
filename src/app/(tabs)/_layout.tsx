@@ -14,9 +14,9 @@ import { useAuthSession } from "@/lib/useAuthSession";
 const LOGIN_ROUTE = "/login";
 const BUILD_GRAPH_ROUTE = "/build-graph";
 
-const MESSAGE_EVENT = "MATCH_MESSAGE";
+const PUSH_ROUTES = { match: "/match/[id]", chat: "/chat/[id]", meetup: "/meetup/[id]" } as const;
 
-// While signed in, tell Big Brain about every match push this phone receives; tapping one opens that match, or its chat for a message.
+// While signed in, tell Big Brain about every match and meetup push this phone receives; tapping one opens the match, its chat or the meetup.
 function useMatchPushes(uid: string | undefined) {
   const router = useRouter();
   useEffect(() => {
@@ -25,7 +25,7 @@ function useMatchPushes(uid: string | undefined) {
     let active = true;
     deviceId()
       .then((id) => {
-        if (active) stop = watchMatchPushes(id, (matchId, event) => router.push({ pathname: event === MESSAGE_EVENT ? "/chat/[id]" : "/match/[id]", params: { id: matchId } }));
+        if (active) stop = watchMatchPushes(id, (target) => router.push({ pathname: PUSH_ROUTES[target.kind], params: { id: target.id } }));
       })
       .catch(() => {});
     return () => {
