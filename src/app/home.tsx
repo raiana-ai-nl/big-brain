@@ -1,7 +1,9 @@
 import { Redirect, Stack, useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { deviceId } from "@/features/big-brain/device";
+import { watchMatchPushes } from "@/features/big-brain/push";
 import { loadDashboardGraph, type DashboardGraph, type NodeKind } from "@/features/dashboard/load-graph";
 import { KIND_COLORS, ProfileGraph } from "@/features/dashboard/ProfileGraph";
 import { JoinFlow } from "@/features/join/JoinFlow";
@@ -72,6 +74,22 @@ export default function Home() {
       };
     }, []),
   );
+
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!uid) return;
+    let stop: (() => void) | undefined;
+    let active = true;
+    deviceId()
+      .then((id) => {
+        if (active) stop = watchMatchPushes(id);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [uid]);
 
   const closeJoin = (synced: boolean) => {
     setView("dashboard");
