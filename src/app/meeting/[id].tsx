@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import QRCode from "react-native-qrcode-svg";
 
@@ -88,6 +88,25 @@ function Published({ meeting }: { meeting: Meeting }) {
   );
 }
 
+// A meeting this phone joined: recorded on the organiser's phone, so only its details and topics are
+// here (no transcript).
+function JoinedMeeting({ meeting }: { meeting: Meeting }) {
+  const minutes = meeting.durationMs ? Math.max(1, Math.round(meeting.durationMs / 60_000)) : null;
+  const when = meeting.startedAt ? new Date(meeting.startedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : null;
+  return (
+    <>
+      <Text style={styles.note}>
+        Organised by {meeting.organiser?.name ?? "someone else"}
+        {when ? ` · ${when}` : ""}
+        {minutes ? ` · ${minutes} min` : ""}
+      </Text>
+      <Topics meeting={meeting} />
+      <Published meeting={meeting} />
+      <Text style={styles.note}>The transcript stays with the organiser.</Text>
+    </>
+  );
+}
+
 // The QR code participants scan to join (until the meeting is done), and who joined so far.
 function JoinCard({ meeting }: { meeting: Meeting }) {
   const participants = meeting.participants ?? [];
@@ -164,6 +183,8 @@ export default function MeetingScreen() {
   const status = meeting?.status;
   const registered = meeting?.registerStatus;
 
+  const joined = !!meeting?.organiser;
+
   // Register with Big Brain for the QR code while the meeting is still open.
   useEffect(() => {
     if (status && status !== "done") registerMeeting(id);
@@ -171,12 +192,12 @@ export default function MeetingScreen() {
 
   // Keep the participants current while this screen is open.
   useEffect(() => {
-    if (registered !== "done") return;
+    if (registered !== "done" || joined) return;
     const poll = () => void refreshParticipants(id).catch(() => undefined);
     poll();
     const timer = setInterval(poll, PARTICIPANTS_POLL_MS);
     return () => clearInterval(timer);
-  }, [id, registered]);
+  }, [id, registered, joined]);
 
   if (!meeting) {
     return (
@@ -191,10 +212,6 @@ export default function MeetingScreen() {
   }
 
   const busy = recorder.phase !== "idle";
-  const recording = recorder.phase === "recording";
-  const canRecord = meeting.status === "ready";
-  const chunks = [...meeting.chunks].sort((a, b) => a.index - b.index);
-  const failed = chunks.some((c) => c.status === "failed");
 
   return (
     <View style={styles.screen}>
@@ -210,6 +227,32 @@ export default function MeetingScreen() {
         </Text>
       </View>
 
+      {joined ? (
+        <JoinedMeeting meeting={meeting} />
+      ) : (
+        <OwnMeeting meeting={meeting} recorder={recorder} scroll={scroll} />
+      )}
+    </View>
+  );
+}
+
+function OwnMeeting({
+  meeting,
+  recorder,
+  scroll,
+}: {
+  meeting: Meeting;
+  recorder: ReturnType<typeof useMeetingRecorder>;
+  scroll: RefObject<ScrollViewInstance | null>;
+}) {
+  const busy = recorder.phase !== "idle";
+  const recording = recorder.phase === "recording";
+  const canRecord = meeting.status === "ready";
+  const chunks = [...meeting.chunks].sort((a, b) => a.index - b.index);
+  const failed = chunks.some((c) => c.status === "failed");
+
+  return (
+    <>
       <JoinCard meeting={meeting} />
 
       {canRecord || busy ? (
@@ -262,7 +305,7 @@ export default function MeetingScreen() {
         ))}
         {recording && <Text style={[styles.text, styles.muted]}>Listening…</Text>}
       </ScrollView>
-    </View>
+    </>
   );
 }
 

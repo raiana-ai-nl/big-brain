@@ -14,7 +14,7 @@ const STATUS: Record<Meeting["status"], string> = {
 };
 
 const minutes = (m: Meeting) => {
-  const ms = m.chunks.reduce((sum, c) => sum + c.durationMs, 0);
+  const ms = m.chunks.length > 0 ? m.chunks.reduce((sum, c) => sum + c.durationMs, 0) : (m.durationMs ?? 0);
   return ms > 0 ? ` · ${Math.max(1, Math.round(ms / 60_000))} min` : "";
 };
 
@@ -28,7 +28,7 @@ const preview = (m: Meeting) =>
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-// The meetings this phone recorded, newest first, with a button to start a new one.
+// The meetings this phone recorded or joined, newest first, with a button to start a new one.
 export default function Meetings() {
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
@@ -63,7 +63,7 @@ export default function Meetings() {
               <Pressable style={styles.row} accessibilityRole="button">
                 <Text style={styles.rowTitle}>{item.title}</Text>
                 <Text style={styles.meta}>
-                  {STATUS[item.status]}
+                  {item.organiser ? `Joined · organised by ${item.organiser.name ?? "someone else"}` : STATUS[item.status]}
                   {minutes(item)}
                 </Text>
                 {text && (
