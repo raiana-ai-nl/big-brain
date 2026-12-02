@@ -1,0 +1,79 @@
+import type { TabTriggerSlotProps } from "expo-router/ui";
+import { BlurView } from "expo-blur";
+import type { ComponentProps } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { fonts, palette } from "@/features/onboarding/theme";
+
+import { Icon, type IconName } from "./icons";
+
+export const TABS: { name: string; href: "/home" | "/events" | "/matches" | "/meetings" | "/me"; label: string; icon: IconName }[] = [
+  { name: "home", href: "/home", label: "Home", icon: "home" },
+  { name: "events", href: "/events", label: "Events", icon: "events" },
+  { name: "matches", href: "/matches", label: "Matches", icon: "matches" },
+  { name: "meetings", href: "/meetings", label: "Meetings", icon: "meetings" },
+  { name: "me", href: "/me", label: "Me", icon: "me" },
+];
+
+export const TAB_BAR_HEIGHT = 56;
+const BAR_GAP = 8;
+const BLUR = 40;
+
+type TabButtonProps = Omit<TabTriggerSlotProps, "ref" | "href"> & { label: string; icon: IconName };
+
+export function TabButton({ isFocused, label, icon, onPress, onLongPress }: TabButtonProps) {
+  const color = isFocused ? palette.person : palette.ink;
+  return (
+    <Pressable onPress={onPress} onLongPress={onLongPress} style={[styles.tab, isFocused && styles.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: isFocused }}>
+      <Icon name={icon} size={20} color={color} />
+      <Text style={[styles.label, { color }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// Space the screens leave at the bottom so their content can scroll clear of the floating bar.
+export function useTabBarSpace(): number {
+  const insets = useSafeAreaInsets();
+  return insets.bottom + BAR_GAP + TAB_BAR_HEIGHT + 16;
+}
+
+// The floating frosted capsule. Its children are the tab triggers; the active one sits on a white pill in the person blue.
+export function TabBar(props: ComponentProps<typeof View>) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View {...props} style={[styles.wrap, { bottom: insets.bottom + BAR_GAP }]}>
+      <BlurView intensity={BLUR} tint="light" style={StyleSheet.absoluteFill} />
+      <View style={styles.frost} pointerEvents="none" />
+      <View style={styles.row}>{props.children}</View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    position: "absolute",
+    left: 14,
+    right: 14,
+    height: TAB_BAR_HEIGHT,
+    borderRadius: TAB_BAR_HEIGHT / 2,
+    overflow: "hidden",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255, 255, 255, 0.9)",
+    shadowColor: palette.ink,
+    shadowOpacity: 0.18,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  frost: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(251, 251, 253, 0.55)" },
+  row: { flex: 1, flexDirection: "row", padding: 4 },
+  tab: { flex: 1, borderRadius: 24, alignItems: "center", justifyContent: "center", gap: 1 },
+  tabOn: {
+    backgroundColor: "rgba(255, 255, 255, 0.85)",
+    shadowColor: palette.ink,
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  label: { fontFamily: fonts.bodySemibold, fontSize: 10 },
+});
