@@ -18,11 +18,15 @@ export type Match = {
   sharedLanguages: string[];
   createdAt: string;
   person: MatchedPerson | null;
+  /** Fit from 0 to 100, once the server sends it. */
+  fit?: number | null;
 };
 
 type MatchesState = {
   toReview: Match[];
   accepted: Match[];
+  waiting: Match[];
+  passed: Match[];
   loading: boolean;
   failed: boolean;
   decide: (id: string, accept: boolean) => Promise<void>;
@@ -31,7 +35,7 @@ type MatchesState = {
 const POLL_MS = 20000;
 
 // Older servers leave some lists out; treat a missing list as empty.
-function normalise(match: Match): Match {
+export function normalise(match: Match): Match {
   return { ...match, sharedSkills: match.sharedSkills ?? [], sharedInterests: match.sharedInterests ?? [], sharedLanguages: match.sharedLanguages ?? [], score: match.score ?? match.sharedSkills?.length ?? 0 };
 }
 
@@ -71,9 +75,12 @@ export function useMatches(): MatchesState {
     }
   }, []);
 
+  const newestFirst = [...matches].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return {
-    toReview: matches.filter((m) => m.myDecision === "PENDING"),
-    accepted: matches.filter((m) => m.status === "ACCEPTED"),
+    toReview: newestFirst.filter((m) => m.myDecision === "PENDING"),
+    accepted: newestFirst.filter((m) => m.status === "ACCEPTED"),
+    waiting: newestFirst.filter((m) => m.myDecision === "ACCEPTED" && m.status !== "ACCEPTED"),
+    passed: newestFirst.filter((m) => m.myDecision === "DECLINED"),
     loading,
     failed,
     decide,

@@ -1,5 +1,5 @@
-import { ComingSoon } from "@/features/home/ComingSoon";
+import { MatchesScreen } from "@/features/matches/MatchesScreen";
 
 export default function Matches() {
-  return <ComingSoon title="Matches" body="Every match the agents found for you, to review and decide." />;
+  return <MatchesScreen />;
 }
