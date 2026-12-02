@@ -9,6 +9,7 @@ import { fonts, palette } from "@/features/onboarding/theme";
 
 import { groupByDay } from "./match-format";
 import { AcceptedRow, PassedRow, ReviewCard, WaitingRow } from "./MatchRows";
+import { MatchesSkeleton } from "./MatchSkeletons";
 
 type Pane = "review" | "accepted" | "passed";
 
@@ -22,7 +23,7 @@ function Note({ children }: { children: string }) {
   return <Text style={styles.note}>{children}</Text>;
 }
 
-function Segment({ pane, counts, onChange }: { pane: Pane; counts: Record<Pane, number>; onChange: (pane: Pane) => void }) {
+function Segment({ pane, counts, onChange }: { pane: Pane; counts: Record<Pane, number> | null; onChange: (pane: Pane) => void }) {
   return (
     <View style={styles.seg} accessibilityRole="tablist">
       {PANES.map(({ key, label }) => {
@@ -30,7 +31,7 @@ function Segment({ pane, counts, onChange }: { pane: Pane; counts: Record<Pane, 
         return (
           <Pressable key={key} onPress={() => onChange(key)} style={[styles.segItem, on && styles.segOn]} accessibilityRole="tab" accessibilityState={{ selected: on }}>
             <Text style={[styles.segText, on && styles.segTextOn]}>{label}</Text>
-            <Text style={styles.segCount}>{counts[key]}</Text>
+            {counts && <Text style={styles.segCount}>{counts[key]}</Text>}
           </Pressable>
         );
       })}
@@ -60,10 +61,10 @@ export function MatchesScreen() {
       <View style={styles.pad}>
         <Text style={styles.title}>Matches</Text>
         <Text style={styles.sum}>{`newest first · ${CURRENT_EVENT.name}`}</Text>
-        <Segment pane={pane} counts={counts} onChange={setPane} />
+        <Segment pane={pane} counts={loading ? null : counts} onChange={setPane} />
       </View>
 
-      {loading && <Note>Looking for your matches…</Note>}
+      {loading && <MatchesSkeleton />}
       {!loading && offline && <Note>Join the event Wi‑Fi to see your matches.</Note>}
 
       {!loading && !offline && pane === "review" &&

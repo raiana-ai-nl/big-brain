@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { AnonAvatar } from "@/features/matches/AnonAvatar";
 import { FitBadge } from "@/features/matches/FitBadge";
+import { HomeMatchesSkeleton } from "@/features/matches/MatchSkeletons";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 import { DuoIcon, Icon, type DuoName } from "./icons";
@@ -77,7 +78,7 @@ type MatchCardsProps = { matches: Match[]; loading: boolean; failed: boolean; on
 
 // "Matches to review": the same matches the push notification announces, without names. Pass or Meet right on the card.
 export function MatchCards({ matches, loading, failed, onDecide }: MatchCardsProps) {
-  if (loading) return <Note>Looking for your matches…</Note>;
+  if (loading) return <HomeMatchesSkeleton />;
   if (failed && matches.length === 0) return <Note>Join the event Wi‑Fi to see your matches.</Note>;
   if (matches.length === 0) return <Note>No matches to review yet. The agents keep looking while you’re at the event.</Note>;
   return (

@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/features/home/icons";
@@ -7,6 +7,7 @@ import type { Match } from "@/features/home/useMatches";
 import { useOwnGraph } from "@/features/home/useOwnGraph";
 import { AnonAvatar } from "@/features/matches/AnonAvatar";
 import { DecisionButtons } from "@/features/matches/DecisionButtons";
+import { MatchDetailSkeleton } from "@/features/matches/MatchSkeletons";
 import { ago, fitText, hasFit, sharedCount } from "@/features/matches/match-format";
 import { ReasonGroups } from "@/features/matches/ReasonGroups";
 import { SharedGraph } from "@/features/matches/SharedGraph";
@@ -70,7 +71,7 @@ export default function MatchDetail() {
           {match && <Text style={styles.when}>{ago(match.createdAt)}</Text>}
         </View>
 
-        {!match && !error && <ActivityIndicator style={styles.loading} color={palette.ink} />}
+        {!match && !error && <MatchDetailSkeleton />}
         {error && <Text style={styles.error}>{error}</Text>}
 
         {match && (
@@ -104,7 +105,6 @@ const styles = StyleSheet.create({
   flip: { transform: [{ scaleX: -1 }] },
   backText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.ink },
   when: { fontFamily: fonts.mono, fontSize: 12, color: palette.muted },
-  loading: { marginTop: 80 },
   error: { margin: 22, fontFamily: fonts.body, fontSize: 14, color: palette.school },
   body: { paddingHorizontal: 22, gap: 16, marginTop: 10 },
   head: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 },

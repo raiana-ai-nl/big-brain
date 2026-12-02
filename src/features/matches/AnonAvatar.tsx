@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { mulberry32 } from "@/features/onboarding/brain/brain-shape";
 import { palette } from "@/features/onboarding/theme";
 
-const COLORS = [palette.skill, palette.interest, palette.company, palette.school, palette.skill];
+export const AVATAR_COLORS = [palette.skill, palette.interest, palette.company, palette.school, palette.skill];
 const SPOKE = 0.32;
 
 function seedOf(id: string): number {
@@ -19,8 +19,8 @@ export function AnonAvatar({ id, size = 44 }: { id: string; size?: number }) {
   const art = size * 0.77;
   const points = useMemo(() => {
     const random = mulberry32(seedOf(id));
-    return COLORS.map((color, i) => {
-      const angle = -Math.PI / 2 + (2 * Math.PI * i) / COLORS.length + random() * 0.5;
+    return AVATAR_COLORS.map((color, i) => {
+      const angle = -Math.PI / 2 + (2 * Math.PI * i) / AVATAR_COLORS.length + random() * 0.5;
       return { x: art / 2 + Math.cos(angle) * art * SPOKE, y: art / 2 + Math.sin(angle) * art * SPOKE, color };
     });
   }, [id, art]);
