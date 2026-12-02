@@ -3,7 +3,6 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native"
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { CURRENT_EVENT } from "@/features/home/events";
 import { useTabBarSpace } from "@/features/home/TabBar";
 import { dayLabel, initials } from "@/features/matches/match-format";
 import { PullToMatch, usePullScroll } from "@/features/matches/PullToMatch";
@@ -90,7 +89,7 @@ export function ChatsScreen() {
       >
         <View style={styles.pad}>
           <Text style={styles.title}>Chats</Text>
-          <Text style={styles.sum}>{`most recent first · ${CURRENT_EVENT.name}`}</Text>
+          <Text style={styles.sum}>most recent first</Text>
         </View>
 
         {loading && <ChatsSkeleton />}
