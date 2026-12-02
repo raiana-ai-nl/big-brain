@@ -9,6 +9,7 @@ import {
   requestPermission,
 } from "@react-native-firebase/messaging";
 
+import { announceMatchesChanged } from "@/features/home/match-updates";
 import { bigBrain } from "@/lib/big-brain-api";
 
 import { registerForPush } from "../../../modules/push-register";
@@ -60,12 +61,16 @@ async function confirmReceived(push: Push, deviceId: string): Promise<void> {
   }
 }
 
-// Confirms match and meetup pushes that arrive while the app is open, or that the user tapped to open it.
+// Confirms match and meetup pushes that arrive while the app is open, or that the user tapped to open it,
+// and reloads the matches lists on a match push.
 // A tapped match push also calls `onOpen` with its match id, so the app can show that match.
 // Returns the function that stops listening.
 export function watchMatchPushes(deviceId: string, onOpen?: (matchId: string) => void): () => void {
   const messaging = getMessaging();
-  const confirm = (push: Push) => confirmReceived(push, deviceId);
+  const confirm = (push: Push) => {
+    if (typeof push?.data?.matchId === "string") announceMatchesChanged();
+    return confirmReceived(push, deviceId);
+  };
   const open = (push: Push) => {
     void confirm(push);
     const matchId = push?.data?.matchId;

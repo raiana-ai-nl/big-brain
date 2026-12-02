@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AppState } from "react-native";
 
 import { bigBrain } from "@/lib/big-brain-api";
+
+import { onMatchesChanged } from "./match-updates";
 
 type Decision = "PENDING" | "ACCEPTED" | "DECLINED";
 
@@ -31,10 +34,14 @@ type MatchesState = {
   passed: Match[];
   loading: boolean;
   failed: boolean;
+  /** True only while a pull-to-refresh is running; background reloads stay silent. */
+  refreshing: boolean;
+  refresh: () => Promise<void>;
   decide: (id: string, accept: boolean) => Promise<void>;
 };
 
 const POLL_MS = 20000;
+const MIN_REFRESH_MS = 1100;
 
 // Older servers leave some lists out; treat a missing list as empty.
 export function normalise(match: Match): Match {
@@ -46,25 +53,41 @@ export function useMatches(): MatchesState {
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const mounted = useRef(true);
 
-  useEffect(() => {
-    let active = true;
-    const load = () =>
+  const load = useCallback(
+    () =>
       bigBrain<{ matches: Match[] }>("GET", "/matches")
         .then(({ matches: loaded }) => {
-          if (!active) return;
+          if (!mounted.current) return;
           setMatches(loaded.map(normalise));
           setFailed(false);
         })
-        .catch(() => active && setFailed(true))
-        .finally(() => active && setLoading(false));
-    load();
+        .catch(() => mounted.current && setFailed(true))
+        .finally(() => mounted.current && setLoading(false)),
+    [],
+  );
+
+  useEffect(() => {
+    mounted.current = true;
+    void load();
     const timer = setInterval(load, POLL_MS);
+    const stopPushes = onMatchesChanged(load);
+    const foreground = AppState.addEventListener("change", (state) => state === "active" && load());
     return () => {
-      active = false;
+      mounted.current = false;
       clearInterval(timer);
+      stopPushes();
+      foreground.remove();
     };
-  }, []);
+  }, [load]);
+
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    await Promise.all([load(), new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_MS))]);
+    if (mounted.current) setRefreshing(false);
+  }, [load]);
 
   const decide = useCallback(async (id: string, accept: boolean) => {
     const decision: Decision = accept ? "ACCEPTED" : "DECLINED";
@@ -85,6 +108,8 @@ export function useMatches(): MatchesState {
     passed: newestFirst.filter((m) => m.myDecision === "DECLINED"),
     loading,
     failed,
+    refreshing,
+    refresh,
     decide,
   };
 }
