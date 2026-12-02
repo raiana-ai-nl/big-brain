@@ -19,8 +19,9 @@ type Reason = { icon: DuoName; text: string };
 
 function reasons(match: Match): Reason[] {
   const skills = match.sharedSkills.map((skill): Reason => ({ icon: "skill", text: `You both know ${skill}` }));
+  const interests = match.sharedInterests.map((interest): Reason => ({ icon: "interest", text: `You both care about ${interest}` }));
   const languages = match.sharedLanguages.map((language): Reason => ({ icon: "language", text: `You both speak ${language}` }));
-  return [...skills, ...languages].slice(0, MAX_REASONS);
+  return [...skills, ...interests, ...languages].slice(0, MAX_REASONS);
 }
 
 function age(createdAt: string): string {

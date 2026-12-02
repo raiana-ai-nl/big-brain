@@ -4,7 +4,7 @@ import { bigBrain } from "@/lib/big-brain-api";
 
 type Decision = "PENDING" | "ACCEPTED" | "DECLINED";
 
-export type MatchedPerson = { name: string | null; headline: string | null; skills: string[] };
+export type MatchedPerson = { name: string | null; headline: string | null; skills: string[]; interests?: string[] };
 
 // A match as the server sends it. `personName` arrives before anyone accepted, so the app never shows it.
 export type Match = {
@@ -13,6 +13,8 @@ export type Match = {
   myDecision: Decision;
   score: number;
   sharedSkills: string[];
+  /** Interests both have, including topics of their meetings. */
+  sharedInterests: string[];
   sharedLanguages: string[];
   createdAt: string;
   person: MatchedPerson | null;
@@ -30,7 +32,7 @@ const POLL_MS = 20000;
 
 // Older servers leave some lists out; treat a missing list as empty.
 function normalise(match: Match): Match {
-  return { ...match, sharedSkills: match.sharedSkills ?? [], sharedLanguages: match.sharedLanguages ?? [], score: match.score ?? match.sharedSkills?.length ?? 0 };
+  return { ...match, sharedSkills: match.sharedSkills ?? [], sharedInterests: match.sharedInterests ?? [], sharedLanguages: match.sharedLanguages ?? [], score: match.score ?? match.sharedSkills?.length ?? 0 };
 }
 
 // The signed-in person's matches: the ones still waiting for their decision, and the ones both people accepted.

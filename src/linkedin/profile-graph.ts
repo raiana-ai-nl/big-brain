@@ -25,31 +25,51 @@ const EXTRAS: { key: keyof ProfileExtras; label: string; rel: string }[] = [
   { key: "goals", label: "Target", rel: "HAS_TARGET" },
 ];
 
-// Saves the profile into the phone's Relate store in one transaction. The phone holds one person's graph,
-// so a save replaces any earlier person and drops shared nodes nobody links to anymore.
+// Saves the profile into the phone's Relate store in one transaction. The phone holds one owner's graph
+// (plus the people they met in meetings), so a save replaces any earlier owner (a Person with ownerUid)
+// and drops shared nodes nobody links to anymore. Meeting participants stay.
 export async function saveProfile(p: Profile, extras: ProfileExtras = NO_EXTRAS, ownerUid?: string): Promise<void> {
   const owner = ownerUid && p.id ? [ownerStatement(p.id, ownerUid)] : [];
   await transaction([
     ...otherPeopleStatements(p),
     ...profileStatements(p),
     ...extraStatements(p, extras),
+    ...meetingInterestStatements(p),
     ...owner,
     unlinkedNodesStatement(),
   ]);
 }
 
+// A save under a new person id replaces the previous owner of this phone (a Person with ownerUid).
+// Other people (meeting participants, who never have ownerUid here) stay.
 function otherPeopleStatements(p: Profile): Statement[] {
   if (!p.id) return [];
   const { id } = p;
   return [
-    { cypher: "MATCH (other:Person)-[:HELD|STUDIED]->(own) WHERE other.id <> $id DETACH DELETE own", parameters: { id } },
-    { cypher: "MATCH (other:Person) WHERE other.id <> $id DETACH DELETE other", parameters: { id } },
+    {
+      cypher: "MATCH (other:Person)-[:HELD|STUDIED]->(own) WHERE other.id <> $id AND other.ownerUid IS NOT NULL DETACH DELETE own",
+      parameters: { id },
+    },
+    { cypher: "MATCH (other:Person) WHERE other.id <> $id AND other.ownerUid IS NOT NULL DETACH DELETE other", parameters: { id } },
   ];
 }
 
 // AppDevice is the phone's own id, not part of the profile, so it stays.
 function unlinkedNodesStatement(): Statement {
   return { cypher: "MATCH (n) WHERE NOT n:AppDevice AND NOT n:Person AND NOT (n)--() DELETE n" };
+}
+
+// A re-import replaces the profile, not the meetings: their ORGANISED/ATTENDED links are kept (see
+// profileStatements), and the interests discussed in them are linked to the person again.
+function meetingInterestStatements(p: Profile): Statement[] {
+  if (!p.id) return [];
+  return [
+    {
+      cypher: `MATCH (p:Person {id: $id})-[:ORGANISED|ATTENDED]->(:Meeting)-[:DISCUSSED]->(i:Interest)
+               MERGE (p)-[:INTERESTED_IN]->(i)`,
+      parameters: { id: p.id },
+    },
+  ];
 }
 
 function extraStatements(p: Profile, extras: ProfileExtras): Statement[] {
@@ -79,9 +99,12 @@ export function profileStatements(p: Profile): Statement[] {
         email: p.email, linkedinUrl: p.linkedinUrl, otherContacts: p.otherContacts,
       },
     },
-    // A re-run replaces this person's profile; shared nodes stay.
+    // A re-run replaces this person's profile; shared nodes and their meetings stay.
     { cypher: "MATCH (:Person {id: $id})-[:HELD|STUDIED]->(x) DETACH DELETE x", parameters: { id } },
-    { cypher: "MATCH (:Person {id: $id})-[r]->() DELETE r", parameters: { id } },
+    {
+      cypher: "MATCH (:Person {id: $id})-[r]->() WHERE NOT type(r) IN ['ORGANISED', 'ATTENDED'] DELETE r",
+      parameters: { id },
+    },
     // WORKED_AT is a shortcut derived from the roles: one per company, with the overall period below.
     {
       cypher: `MATCH (p:Person {id: $id})

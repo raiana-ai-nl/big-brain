@@ -10,7 +10,7 @@ import { Icon } from "./icons";
 
 const CARD_WIDTH = 236;
 const CARD_HEIGHT = 262;
-const JOIN_ROUTE = "/join";
+const JOIN_ROUTE = "/join-big-brain";
 const MY_CODE_ROUTE = "/my-code";
 
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric" });
