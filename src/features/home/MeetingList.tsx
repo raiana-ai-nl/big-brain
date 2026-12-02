@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 import type { Match } from "./useMatches";
-import { whereAndWhen } from "./venue-time";
 
 const MAX_ROWS = 3;
 
@@ -31,11 +30,6 @@ function Row({ match, last }: { match: Match; last: boolean }) {
       <View style={styles.text}>
         <Text style={styles.name}>{name}</Text>
         {match.person?.headline ? <Text style={styles.headline} numberOfLines={1}>{match.person.headline}</Text> : null}
-        {match.meeting ? (
-          <Text style={styles.where} numberOfLines={1}>
-            {whereAndWhen(match.meeting.place, match.meeting.startsAt, match.meeting.timezone)}
-          </Text>
-        ) : null}
         {shared ? (
           <View style={styles.via}>
             <View style={styles.viaDot} />
@@ -73,7 +67,6 @@ const styles = StyleSheet.create({
   text: { flex: 1, paddingTop: 4, paddingBottom: 12, gap: 2 },
   name: { fontFamily: fonts.bodySemibold, fontSize: 16, color: palette.ink },
   headline: { fontFamily: fonts.body, fontSize: 13, color: palette.muted },
-  where: { fontFamily: fonts.bodyMedium, fontSize: 13, color: palette.ink },
   via: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", backgroundColor: "#f1f3f7", borderRadius: 999, paddingVertical: 3, paddingLeft: 7, paddingRight: 9, marginTop: 4 },
   viaDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: palette.skill },
   viaText: { fontFamily: fonts.body, fontSize: 12, color: palette.inkSoft },
