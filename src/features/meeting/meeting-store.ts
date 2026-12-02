@@ -28,6 +28,11 @@ export type TopicsStatus = "pending" | "extracting" | "done" | "failed";
 // After the topics: the meeting is saved into the phone's graph and pushed to Big Brain.
 export type PublishStatus = "pending" | "publishing" | "done" | "failed";
 
+// Someone who joined by scanning the meeting's QR code (from Big Brain, GET /meetings/:id/participants).
+export type MeetingParticipant = { personId: string; name: string | null; joinedAt: string };
+// Registering the meeting with Big Brain gives the join link the QR code shows.
+export type RegisterStatus = "registering" | "done" | "failed";
+
 // ready: created, not recorded yet · recording · transcribing: recording stopped, chunks outstanding · done: transcript saved
 export type MeetingStatus = "ready" | "recording" | "transcribing" | "done";
 export type Meeting = {
@@ -43,8 +48,12 @@ export type Meeting = {
   topicsStatus?: TopicsStatus;
   topicsAttempts?: number;
   topicsError?: string;
-  // The Meeting node's id in the graph: "<personId>:meeting:<id>".
+  // The Meeting node's id in the graph: "<personId>:meeting:<id>". Also its id in Big Brain and in the QR code.
   graphId?: string;
+  joinUrl?: string;
+  registerStatus?: RegisterStatus;
+  registerError?: string;
+  participants?: MeetingParticipant[];
   publishStatus?: PublishStatus;
   publishError?: string;
   publishedAt?: string;

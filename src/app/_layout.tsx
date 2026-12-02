@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { useEffect } from "react";
 
+import { watchMeetingPushes } from "@/features/meeting/participation";
 import { resumeTranscriptions } from "@/features/meeting/transcription-queue";
 import { useAuthSession } from "@/lib/useAuthSession";
 
@@ -17,6 +18,12 @@ export default function RootLayout() {
     } catch (error) {
       console.warn("Could not resume meeting transcriptions", error);
     }
+  }, [uid]);
+
+  // While signed in: a push that someone joined a meeting this phone organises refreshes its participants.
+  useEffect(() => {
+    if (!uid) return;
+    return watchMeetingPushes();
   }, [uid]);
 
   return <Stack screenOptions={{ title: "Big Brain" }} />;

@@ -1,9 +1,11 @@
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
+import QRCode from "react-native-qrcode-svg";
 
 import { useMeeting, type Meeting, type MeetingChunk } from "@/features/meeting/meeting-store";
 import { retryPublishMeeting } from "@/features/meeting/meeting-graph";
+import { refreshParticipants, registerMeeting, retryRegisterMeeting } from "@/features/meeting/participation";
 import { retryMeetingTopics } from "@/features/meeting/topics";
 import { retryFailedChunks } from "@/features/meeting/transcription-queue";
 import { useMeetingRecorder } from "@/features/meeting/useMeetingRecorder";
@@ -11,6 +13,9 @@ import { fonts, palette } from "@/features/onboarding/theme";
 import { useOnboardingFonts } from "@/features/onboarding/useOnboardingFonts";
 
 const RECORDING_RED = "#d64545";
+// Who joined is fetched on the organiser's push, and also this often while the screen is open
+// (a push can be late or lost, and the simulator gets none).
+const PARTICIPANTS_POLL_MS = 10_000;
 
 const clock = (ms: number) => {
   const total = Math.floor(ms / 1000);
@@ -83,6 +88,46 @@ function Published({ meeting }: { meeting: Meeting }) {
   );
 }
 
+// The QR code participants scan to join (until the meeting is done), and who joined so far.
+function JoinCard({ meeting }: { meeting: Meeting }) {
+  const participants = meeting.participants ?? [];
+  const open = meeting.status !== "done";
+  if (!open && participants.length === 0) return null;
+  return (
+    <View style={styles.join}>
+      {open && meeting.registerStatus === "done" && meeting.joinUrl ? (
+        <View style={styles.qrRow}>
+          <View style={styles.qrCode}>
+            <QRCode value={meeting.joinUrl} size={112} color={palette.ink} backgroundColor="#ffffff" ecl="M" />
+          </View>
+          <Text style={[styles.note, styles.qrNote]}>Others scan this with their camera to join the meeting.</Text>
+        </View>
+      ) : open && meeting.registerStatus === "failed" ? (
+        <View style={styles.topicsNote}>
+          <Text style={[styles.note, styles.failed]}>No QR code: {meeting.registerError}</Text>
+          <Pressable onPress={() => retryRegisterMeeting(meeting.id)} style={styles.button} accessibilityRole="button">
+            <Text style={styles.buttonText}>Try again</Text>
+          </Pressable>
+        </View>
+      ) : open ? (
+        <Text style={styles.note}>Preparing the QR code…</Text>
+      ) : null}
+      {participants.length > 0 ? (
+        <View style={styles.pills} accessibilityLabel={`Joined: ${participants.map((p) => p.name ?? p.personId).join(", ")}`}>
+          <Text style={styles.qrLabel}>JOINED</Text>
+          {participants.map((p) => (
+            <View key={p.personId} style={[styles.pill, styles.personPill]}>
+              <Text style={[styles.pillText, styles.personPillText]}>{p.name ?? p.personId}</Text>
+            </View>
+          ))}
+        </View>
+      ) : open && meeting.registerStatus === "done" ? (
+        <Text style={styles.note}>Nobody has joined yet.</Text>
+      ) : null}
+    </View>
+  );
+}
+
 function ChunkText({ chunk }: { chunk: MeetingChunk }) {
   const at = <Text style={styles.at}>{clock(chunk.offsetMs)} </Text>;
   switch (chunk.status) {
@@ -116,6 +161,22 @@ export default function MeetingScreen() {
   const meeting = useMeeting(id);
   const recorder = useMeetingRecorder(id);
   const scroll = useRef<ScrollViewInstance>(null);
+  const status = meeting?.status;
+  const registered = meeting?.registerStatus;
+
+  // Register with Big Brain for the QR code while the meeting is still open.
+  useEffect(() => {
+    if (status && status !== "done") registerMeeting(id);
+  }, [id, status]);
+
+  // Keep the participants current while this screen is open.
+  useEffect(() => {
+    if (registered !== "done") return;
+    const poll = () => void refreshParticipants(id).catch(() => undefined);
+    poll();
+    const timer = setInterval(poll, PARTICIPANTS_POLL_MS);
+    return () => clearInterval(timer);
+  }, [id, registered]);
 
   if (!meeting) {
     return (
@@ -149,11 +210,7 @@ export default function MeetingScreen() {
         </Text>
       </View>
 
-      {/* Participants will scan a QR code here to join the meeting. */}
-      <View style={styles.qr}>
-        <Text style={styles.qrLabel}>QR CODE</Text>
-        <Text style={styles.muted}>Participants will scan here to join.</Text>
-      </View>
+      <JoinCard meeting={meeting} />
 
       {canRecord || busy ? (
         <View style={styles.recorder}>
@@ -215,16 +272,12 @@ const styles = StyleSheet.create({
   back: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.ink },
   disabled: { opacity: 0.3 },
   title: { fontFamily: fonts.display, fontSize: 24, color: palette.ink },
-  qr: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    height: 140,
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: palette.line,
-    borderRadius: 12,
-  },
+  join: { gap: 8 },
+  qrRow: { flexDirection: "row", alignItems: "center", gap: 16 },
+  qrCode: { padding: 8, borderRadius: 12, backgroundColor: "#ffffff", borderWidth: 1, borderColor: palette.line },
+  qrNote: { flex: 1, textAlign: "left" },
+  personPill: { backgroundColor: palette.veil },
+  personPillText: { color: palette.ink },
   qrLabel: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted },
   recorder: { gap: 10, borderWidth: 1, borderColor: palette.line, borderRadius: 12, padding: 16 },
   clockRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },

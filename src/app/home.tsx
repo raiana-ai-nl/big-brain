@@ -1,4 +1,4 @@
-import { Link, Redirect, Stack, useFocusEffect } from "expo-router";
+import { Link, Redirect, router, Stack, useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 

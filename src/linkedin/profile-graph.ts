@@ -25,8 +25,9 @@ const EXTRAS: { key: keyof ProfileExtras; label: string; rel: string }[] = [
   { key: "goals", label: "Target", rel: "HAS_TARGET" },
 ];
 
-// Saves the profile into the phone's Relate store in one transaction. The phone holds one person's graph,
-// so a save replaces any earlier person and drops shared nodes nobody links to anymore.
+// Saves the profile into the phone's Relate store in one transaction. The phone holds one owner's graph
+// (plus the people they met in meetings), so a save replaces any earlier owner (a Person with ownerUid)
+// and drops shared nodes nobody links to anymore. Meeting participants stay.
 export async function saveProfile(p: Profile, extras: ProfileExtras = NO_EXTRAS, ownerUid?: string): Promise<void> {
   const owner = ownerUid && p.id ? [ownerStatement(p.id, ownerUid)] : [];
   await transaction([
@@ -39,12 +40,17 @@ export async function saveProfile(p: Profile, extras: ProfileExtras = NO_EXTRAS,
   ]);
 }
 
+// A save under a new person id replaces the previous owner of this phone (a Person with ownerUid).
+// Other people (meeting participants, who never have ownerUid here) stay.
 function otherPeopleStatements(p: Profile): Statement[] {
   if (!p.id) return [];
   const { id } = p;
   return [
-    { cypher: "MATCH (other:Person)-[:HELD|STUDIED]->(own) WHERE other.id <> $id DETACH DELETE own", parameters: { id } },
-    { cypher: "MATCH (other:Person) WHERE other.id <> $id DETACH DELETE other", parameters: { id } },
+    {
+      cypher: "MATCH (other:Person)-[:HELD|STUDIED]->(own) WHERE other.id <> $id AND other.ownerUid IS NOT NULL DETACH DELETE own",
+      parameters: { id },
+    },
+    { cypher: "MATCH (other:Person) WHERE other.id <> $id AND other.ownerUid IS NOT NULL DETACH DELETE other", parameters: { id } },
   ];
 }
 

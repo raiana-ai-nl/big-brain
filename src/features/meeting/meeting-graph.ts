@@ -1,9 +1,10 @@
 import { joinBigBrain } from "@/features/big-brain/device";
 import { syncGraph } from "@/features/big-brain/sync";
+import { ownPerson } from "@/linkedin/own-graph";
 import { nameKey } from "@/linkedin/profile-graph";
 
-import { query, transaction } from "../../../modules/relate-store";
-import { getMeeting, updateMeeting, type Meeting } from "./meeting-store";
+import { transaction, type Statement } from "../../../modules/relate-store";
+import { getMeeting, updateMeeting, type Meeting, type MeetingParticipant } from "./meeting-store";
 
 // A finished meeting in the graph, on the phone and in Big Brain:
 //
@@ -11,6 +12,8 @@ import { getMeeting, updateMeeting, type Meeting } from "./meeting-store";
 //   (:Person)-[:ATTENDED]->(:Meeting)                              the organiser attends too; participants will join later
 //   (:Meeting)-[:DISCUSSED {rank, frequency, depth}]->(:Interest {key, name})
 //   (:Person)-[:INTERESTED_IN]->(:Interest)                        the same relationship the onboarding's topics use
+//   (participant:Person {id, name})-[:ATTENDED]->(:Meeting)        everyone who joined by QR code
+//   (:Person)-[:MATCHED_WITH {since, via}]->(participant:Person)   unless the two were matched already
 //
 // Interest is the existing shared node: keyed by its normalised name, so a topic from a meeting and the
 // same topic typed in the onboarding (or found by someone else) are one node, here and in Big Brain.
@@ -18,15 +21,36 @@ import { getMeeting, updateMeeting, type Meeting } from "./meeting-store";
 
 const MAX_ATTEMPTS = 3;
 const running = new Set<string>();
+const again = new Set<string>();
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const meetingNodeId = (personId: string, meetingId: string) => `${personId}:meeting:${meetingId}`;
 
-async function personId(): Promise<string> {
-  const [row] = await query("MATCH (p:Person) RETURN p.id AS id LIMIT 1");
-  const id = row?.id;
-  if (typeof id !== "string" || !id) throw new Error("No profile on this phone yet: create your graph first");
-  return id;
+export async function personId(): Promise<string> {
+  const me = await ownPerson();
+  if (!me) throw new Error("No profile on this phone yet: create your graph first");
+  return me.id;
+}
+
+// Each participant becomes a Person on this phone (the same id as their own Person, so Big Brain merges
+// them), attends the meeting once its node exists, and is a match of the organiser unless already one.
+export function participantStatements(personId: string, graphId: string, participants: MeetingParticipant[], now: string): Statement[] {
+  return participants.flatMap((q) => [
+    {
+      cypher: `MATCH (me:Person {id: $me})
+               MERGE (q:Person {id: $q.personId}) ON CREATE SET q.name = $q.name
+               WITH me, q
+               OPTIONAL MATCH (me)-[x:MATCHED_WITH]-(q)
+               WITH me, q, count(x) AS already
+               WHERE already = 0
+               CREATE (me)-[:MATCHED_WITH {since: $now, via: $meeting}]->(q)`,
+      parameters: { me: personId, q: { personId: q.personId, name: q.name }, now, meeting: graphId },
+    },
+    {
+      cypher: "MATCH (q:Person {id: $id}), (m:Meeting {id: $meeting}) MERGE (q)-[:ATTENDED]->(m)",
+      parameters: { id: q.personId, meeting: graphId },
+    },
+  ]);
 }
 
 // Writes the meeting into the phone's Relate store in one transaction. Safe to repeat: the meeting
@@ -66,6 +90,7 @@ export async function saveMeetingToGraph(meeting: Meeting): Promise<{ personId: 
                MERGE (p)-[:INTERESTED_IN]->(i)`,
       parameters: { personId: person, id: graphId, topics },
     },
+    ...participantStatements(person, graphId, meeting.participants ?? [], new Date().toISOString()),
   ]);
   return { personId: person, graphId };
 }
@@ -76,7 +101,23 @@ export function publishMeeting(id: string) {
   const meeting = getMeeting(id);
   if (!meeting || meeting.topicsStatus !== "done" || meeting.publishStatus === "done" || running.has(id)) return;
   running.add(id);
-  void work(id).finally(() => running.delete(id));
+  void work(id).finally(() => {
+    running.delete(id);
+    if (again.delete(id)) republishMeeting(id);
+  });
+}
+
+// Someone joined after the meeting was (or while it is being) pushed: push it again with them in it,
+// so Big Brain has them and tells them. Before the topics are in, the first push includes them anyway.
+export function republishMeeting(id: string) {
+  const meeting = getMeeting(id);
+  if (!meeting || meeting.topicsStatus !== "done") return;
+  if (running.has(id)) {
+    again.add(id);
+    return;
+  }
+  updateMeeting(id, (m) => ({ ...m, publishStatus: "pending", publishError: undefined }));
+  publishMeeting(id);
 }
 
 async function work(id: string) {
