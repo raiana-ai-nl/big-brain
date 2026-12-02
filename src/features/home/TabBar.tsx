@@ -8,10 +8,11 @@ import { fonts, palette } from "@/features/onboarding/theme";
 
 import { Icon, type IconName } from "./icons";
 
-export const TABS: { name: string; href: "/home" | "/events" | "/matches" | "/meetings" | "/me"; label: string; icon: IconName }[] = [
+export const TABS: { name: string; href: "/home" | "/events" | "/matches" | "/chats" | "/meetings" | "/me"; label: string; icon: IconName }[] = [
   { name: "home", href: "/home", label: "Home", icon: "home" },
   { name: "events", href: "/events", label: "Events", icon: "events" },
   { name: "matches", href: "/matches", label: "Matches", icon: "matches" },
+  { name: "chats", href: "/chats", label: "Chats", icon: "chat" },
   { name: "meetings", href: "/meetings", label: "Meetings", icon: "meetings" },
   { name: "me", href: "/me", label: "Me", icon: "me" },
 ];

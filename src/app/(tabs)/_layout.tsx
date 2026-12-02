@@ -14,9 +14,9 @@ import { useAuthSession } from "@/lib/useAuthSession";
 const LOGIN_ROUTE = "/login";
 const BUILD_GRAPH_ROUTE = "/build-graph";
 
-// While signed in, tell Big Brain about every match push this phone receives; tapping one opens that match.
 const MESSAGE_EVENT = "MATCH_MESSAGE";
 
+// While signed in, tell Big Brain about every match push this phone receives; tapping one opens that match, or its chat for a message.
 function useMatchPushes(uid: string | undefined) {
   const router = useRouter();
   useEffect(() => {
