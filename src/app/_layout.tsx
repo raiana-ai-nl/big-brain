@@ -1,7 +1,7 @@
 import { Stack } from "expo-router";
 import { useEffect } from "react";
 
-import { watchMeetingPushes } from "@/features/meeting/participation";
+import { fetchJoinedMeetings, watchMeetingPushes } from "@/features/meeting/participation";
 import { resumeTranscriptions } from "@/features/meeting/transcription-queue";
 import { useAuthSession } from "@/lib/useAuthSession";
 
@@ -20,9 +20,11 @@ export default function RootLayout() {
     }
   }, [uid]);
 
-  // While signed in: a push that someone joined a meeting this phone organises refreshes its participants.
+  // While signed in: meeting pushes (someone joined a meeting this phone organises, or a meeting this
+  // person joined was shared). On sign-in, also fetch shared meetings whose push was missed.
   useEffect(() => {
     if (!uid) return;
+    void fetchJoinedMeetings().catch((error: unknown) => console.warn("Could not fetch joined meetings", error));
     return watchMeetingPushes();
   }, [uid]);
 

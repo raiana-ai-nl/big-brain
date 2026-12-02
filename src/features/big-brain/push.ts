@@ -44,21 +44,28 @@ export async function pushToken(): Promise<string | null> {
   }
 }
 
-// Tells Big Brain that this phone received the push for a match. A failure is not worth showing.
+// Tells Big Brain that this phone received the push for a match or a meetup invite. A failure is not worth showing.
 async function confirmReceived(push: Push, deviceId: string): Promise<void> {
-  const { matchId, event } = push?.data ?? {};
-  if (typeof matchId !== "string" || typeof event !== "string") return;
+  const { matchId, meetupId, event } = push?.data ?? {};
   try {
+    if (event === "MEETUP_INVITE" && typeof meetupId === "string") {
+      await bigBrain("POST", `/meetups/${encodeURIComponent(meetupId)}/received`, { deviceId });
+      return;
+    }
+    // A chat message needs no receipt: the chat itself shows it arrived.
+    if (event === "MATCH_MESSAGE") return;
+    if (typeof matchId !== "string" || typeof event !== "string") return;
     await bigBrain("POST", `/matches/${encodeURIComponent(matchId)}/received`, { deviceId, event });
   } catch {
     // Nothing to do: the server just keeps the push as not confirmed.
   }
 }
 
-// Confirms match pushes that arrive while the app is open, or that the user tapped to open it, and reloads the matches lists.
-// A tapped match push also calls `onOpen` with its match id, so the app can show that match.
+// Confirms match and meetup pushes that arrive while the app is open, or that the user tapped to open it,
+// and reloads the matches lists on a match push.
+// A tapped match push also calls `onOpen` with its match id and event, so the app can show that match or its chat.
 // Returns the function that stops listening.
-export function watchMatchPushes(deviceId: string, onOpen?: (matchId: string) => void): () => void {
+export function watchMatchPushes(deviceId: string, onOpen?: (matchId: string, event: unknown) => void): () => void {
   const messaging = getMessaging();
   const confirm = (push: Push) => {
     if (typeof push?.data?.matchId === "string") announceMatchesChanged();
@@ -67,7 +74,7 @@ export function watchMatchPushes(deviceId: string, onOpen?: (matchId: string) =>
   const open = (push: Push) => {
     void confirm(push);
     const matchId = push?.data?.matchId;
-    if (onOpen && typeof matchId === "string") onOpen(matchId);
+    if (onOpen && typeof matchId === "string") onOpen(matchId, push?.data?.event);
   };
   void getInitialNotification(messaging).then(open);
   const stops = [onMessage(messaging, confirm), onNotificationOpenedApp(messaging, open)];

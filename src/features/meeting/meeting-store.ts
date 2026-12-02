@@ -33,6 +33,9 @@ export type MeetingParticipant = { personId: string; name: string | null; joined
 // Registering the meeting with Big Brain gives the join link the QR code shows.
 export type RegisterStatus = "registering" | "done" | "failed";
 
+// Who organised a meeting this phone joined (and did not record). Set only on joined meetings.
+export type MeetingOrganiser = { personId: string; name: string | null };
+
 // ready: created, not recorded yet · recording · transcribing: recording stopped, chunks outstanding · done: transcript saved
 export type MeetingStatus = "ready" | "recording" | "transcribing" | "done";
 export type Meeting = {
@@ -57,7 +60,14 @@ export type Meeting = {
   publishStatus?: PublishStatus;
   publishError?: string;
   publishedAt?: string;
+  // Joined meetings (participation.ts): recorded on the organiser's phone, fetched from Big Brain once
+  // the organiser shared them. They have no chunks, transcript or QR code; only details and topics.
+  organiser?: MeetingOrganiser;
+  joinedAt?: string;
+  durationMs?: number;
 };
+
+export const isJoined = (meeting: Meeting) => !!meeting.organiser;
 
 const ROOT = new Directory(Paths.document, "meetings");
 const cache = new Map<string, Meeting | null>();
@@ -121,6 +131,17 @@ export function createMeeting(): Meeting {
     chunks: [],
   };
   audioDir(meeting.id).create({ intermediates: true, idempotent: true });
+  persist(meeting);
+  cache.set(meeting.id, meeting);
+  notify();
+  return meeting;
+}
+
+// A meeting this phone joined, as Big Brain shares it: already transcribed and with its topics, so it
+// only needs to go into the graph (publishStatus pending; meeting-graph.ts publishes it).
+export function createJoinedMeeting(details: Omit<Meeting, "id" | "status" | "chunks" | "topicsStatus" | "publishStatus">): Meeting {
+  const meeting: Meeting = { ...details, id: newId(), status: "done", chunks: [], topicsStatus: "done", publishStatus: "pending" };
+  meetingDir(meeting.id).create({ intermediates: true, idempotent: true });
   persist(meeting);
   cache.set(meeting.id, meeting);
   notify();

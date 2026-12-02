@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { dayLabel } from "@/features/matches/match-format";
 import { fonts, palette } from "@/features/onboarding/theme";
 
-import type { ChatMessage } from "./chat-store";
+import type { ChatMessage } from "@/features/matches/useMatchChat";
 
 const GROUP_GAP_MS = 5 * 60_000;
 const TIME = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -12,7 +12,7 @@ const TIME_GAP = "\u2003\u2003";
 type Row = { message: ChatMessage; day: string | null; first: boolean; last: boolean };
 
 function sameGroup(a: ChatMessage | undefined, b: ChatMessage | undefined): boolean {
-  if (!a || !b || a.fromMe !== b.fromMe) return false;
+  if (!a || !b || a.mine !== b.mine) return false;
   return Math.abs(new Date(b.sentAt).getTime() - new Date(a.sentAt).getTime()) < GROUP_GAP_MS;
 }
 
@@ -41,7 +41,7 @@ function Avatar({ initials, mine, hidden }: { initials: string; mine: boolean; h
 
 // The time sits in the bubble's bottom corner. An invisible copy at the end of the text keeps room for it on the last line.
 function Bubble({ message, last }: { message: ChatMessage; last: boolean }) {
-  const mine = message.fromMe;
+  const mine = message.mine;
   const time = TIME.format(new Date(message.sentAt));
   return (
     <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs, last && (mine ? styles.tailMine : styles.tailTheirs)]}>
@@ -63,10 +63,10 @@ export function MessageList({ messages, myInitials, theirInitials }: Props) {
       {rows(messages).map(({ message, day, first, last }) => (
         <View key={message.id}>
           {day && <Text style={styles.day}>{day}</Text>}
-          <View style={[styles.row, message.fromMe && styles.rowMine, first && styles.groupStart]}>
-            {!message.fromMe && <Avatar initials={theirInitials} mine={false} hidden={!last} />}
+          <View style={[styles.row, message.mine && styles.rowMine, first && styles.groupStart]}>
+            {!message.mine && <Avatar initials={theirInitials} mine={false} hidden={!last} />}
             <Bubble message={message} last={last} />
-            {message.fromMe && <Avatar initials={myInitials} mine hidden={!last} />}
+            {message.mine && <Avatar initials={myInitials} mine hidden={!last} />}
           </View>
         </View>
       ))}

@@ -6,17 +6,15 @@ import { fonts, palette } from "@/features/onboarding/theme";
 
 const MAX_LENGTH = 2000;
 
-type Props = { placeholder: string; bottom: number; onSend: (text: string) => Promise<void> };
+type Props = { placeholder: string; bottom: number; sending: boolean; onSend: (text: string) => Promise<boolean> };
 
 // The message field and the send button at the bottom of a chat.
-export function Composer({ placeholder, bottom, onSend }: Props) {
+export function Composer({ placeholder, bottom, sending, onSend }: Props) {
   const [text, setText] = useState("");
-  const empty = text.trim() === "";
-  const send = () => {
-    if (empty) return;
-    const draft = text;
-    setText("");
-    void onSend(draft);
+  const blocked = text.trim() === "" || sending;
+  const send = async () => {
+    if (blocked) return;
+    if (await onSend(text)) setText("");
   };
 
   return (
@@ -31,7 +29,7 @@ export function Composer({ placeholder, bottom, onSend }: Props) {
         maxLength={MAX_LENGTH}
         accessibilityLabel="Message"
       />
-      <Pressable onPress={send} disabled={empty} style={[styles.send, empty && styles.off]} accessibilityRole="button" accessibilityLabel="Send">
+      <Pressable onPress={send} disabled={blocked} style={[styles.send, blocked && styles.off]} accessibilityRole="button" accessibilityLabel="Send">
         <Icon name="send" size={20} color={palette.surface} />
       </Pressable>
     </View>

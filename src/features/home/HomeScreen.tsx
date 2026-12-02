@@ -16,8 +16,10 @@ import { GraphStrip } from "./GraphStrip";
 import { Icon } from "./icons";
 import { MatchCards } from "./MatchCards";
 import { MeetingList } from "./MeetingList";
+import { MeetupCards } from "./MeetupCards";
 import { useTabBarSpace } from "./TabBar";
 import { useMatches } from "./useMatches";
+import { useMeetups } from "./useMeetups";
 
 const MY_CODE_ROUTE = "/my-code";
 const MATCHES_ROUTE = "/matches";
@@ -74,6 +76,7 @@ export function HomeScreen({ graph }: { graph: DashboardGraph }) {
   const router = useRouter();
   const { status, checkNow } = useBigBrainStatus();
   const { toReview, accepted, loading, failed, refreshing, refresh, decide } = useMatches();
+  const meetups = useMeetups();
   const now = new Date();
   const pullToRefresh = () => void Promise.all([refresh(), checkNow()]);
   const { scrollY, onScroll } = usePullScroll();
@@ -114,6 +117,12 @@ export function HomeScreen({ graph }: { graph: DashboardGraph }) {
         <Section title="Your events">
           <EventCards status={status} />
         </Section>
+
+        {meetups.length > 0 && (
+          <Section title="Your meetup">
+            <MeetupCards meetups={meetups} />
+          </Section>
+        )}
 
         <Section
           title="Matches to review"

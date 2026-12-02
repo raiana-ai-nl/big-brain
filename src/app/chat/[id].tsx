@@ -6,12 +6,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChatHeader } from "@/features/chat/ChatHeader";
 import { Composer } from "@/features/chat/Composer";
 import { MessageList } from "@/features/chat/MessageList";
-import { useChat } from "@/features/chat/useChat";
 import { CURRENT_EVENT } from "@/features/home/events";
 import { useOwnGraph } from "@/features/home/useOwnGraph";
 import { GrowingGraph } from "@/features/matches/GrowingGraph";
 import { initials } from "@/features/matches/match-format";
 import { useMatch } from "@/features/matches/useMatch";
+import { useMatchChat } from "@/features/matches/useMatchChat";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 const MATCHES_ROUTE = "/matches";
@@ -33,12 +33,12 @@ export default function ChatScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   const mine = useOwnGraph();
   const { match, error } = useMatch(id);
-  const { messages, send } = useChat(id);
   const back = () => (router.canGoBack() ? router.back() : router.replace(MATCHES_ROUTE));
   const openMatch = () => (router.canGoBack() ? router.back() : router.push({ pathname: "/match/[id]", params: { id } }));
   const name = match?.person?.name ?? "your match";
   const firstName = name.split(/\s+/)[0];
   const accepted = match?.status === "ACCEPTED";
+  const { messages, sending, error: chatError, send } = useMatchChat(id, accepted);
 
   if (!match) {
     return (
@@ -63,8 +63,9 @@ export default function ChatScreen() {
         >
           {accepted ? <ChatStart firstName={firstName} /> : <Text style={styles.note}>You can chat once you both said yes.</Text>}
           <MessageList messages={messages} myInitials={initials(mine?.nodes[0]?.title ?? "You")} theirInitials={initials(name)} />
+          {chatError && <Text style={styles.error}>{chatError}</Text>}
         </ScrollView>
-        {accepted && <Composer placeholder={`Message ${firstName}`} bottom={insets.bottom} onSend={send} />}
+        {accepted && <Composer placeholder={`Message ${firstName}`} bottom={insets.bottom} sending={sending} onSend={send} />}
       </KeyboardAvoidingView>
     </View>
   );
@@ -77,5 +78,6 @@ const styles = StyleSheet.create({
   start: { alignItems: "center", gap: 4, paddingVertical: 6, paddingHorizontal: 24 },
   startKicker: { fontFamily: fonts.mono, fontSize: 11, color: palette.accent },
   startText: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 18, color: palette.muted, textAlign: "center" },
+  error: { marginTop: 12, fontFamily: fonts.body, fontSize: 13, color: palette.school, textAlign: "center" },
   note: { margin: 22, fontFamily: fonts.body, fontSize: 14, color: palette.muted, textAlign: "center" },
 });

@@ -25,28 +25,28 @@ const period = (row: Row): string | null => {
   return start || end ? `${start ?? "?"} → ${end ?? "?"}` : null;
 };
 
-// The profile graph on this phone: the person first, then everything they link to directly.
+// The profile graph of this phone's own person: the person first, then everything they link to directly.
 // Roles and studies are folded into their company or school. Null when no graph was created yet.
 export async function loadDashboardGraph(): Promise<DashboardGraph | null> {
   const [people, companies, schools, languages, ...lists] = await transaction([
     { cypher: `${OWN_PERSON} RETURN p.id AS id, p.name AS name, p.headline AS headline, p.location AS location` },
     {
-      cypher: `MATCH (:Person)-[w:WORKED_AT]->(c:Company)
-               OPTIONAL MATCH (:Person)-[:HELD]->(r:Role)-[:AT]->(c)
+      cypher: `${OWN_PERSON} MATCH (p)-[w:WORKED_AT]->(c:Company)
+               OPTIONAL MATCH (p)-[:HELD]->(r:Role)-[:AT]->(c)
                WITH c, w, r ORDER BY r.order
                RETURN c.key AS key, c.name AS name, w.start AS start, w.end AS end, w.current AS current, collect(r.title) AS titles
                ORDER BY name`,
     },
     {
-      cypher: `MATCH (:Person)-[:STUDIED_AT]->(s:School)
-               OPTIONAL MATCH (:Person)-[:STUDIED]->(st:Study)-[:AT]->(s)
+      cypher: `${OWN_PERSON} MATCH (p)-[:STUDIED_AT]->(s:School)
+               OPTIONAL MATCH (p)-[:STUDIED]->(st:Study)-[:AT]->(s)
                WITH s, st ORDER BY st.order
                RETURN s.key AS key, s.name AS name, collect(st.degree) AS degrees, collect(st.field) AS fields
                ORDER BY name`,
     },
-    { cypher: "MATCH (:Person)-[s:SPEAKS]->(n:Language) RETURN n.key AS key, n.name AS name, s.proficiency AS proficiency ORDER BY name" },
+    { cypher: `${OWN_PERSON} MATCH (p)-[s:SPEAKS]->(n:Language) RETURN n.key AS key, n.name AS name, s.proficiency AS proficiency ORDER BY name` },
     ...SIMPLE_LISTS.map(({ label, rel }) => ({
-      cypher: `MATCH (:Person)-[:${rel}]->(n:${label}) RETURN n.key AS key, n.name AS name ORDER BY name`,
+      cypher: `${OWN_PERSON} MATCH (p)-[:${rel}]->(n:${label}) RETURN n.key AS key, n.name AS name ORDER BY name`,
     })),
   ]);
 
