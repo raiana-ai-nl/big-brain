@@ -18,6 +18,8 @@ export type Match = {
   sharedLanguages: string[];
   createdAt: string;
   person: MatchedPerson | null;
+  // A fit percentage; the server does not send it yet.
+  fit?: number;
   // True once the two confirmed they met in person. Missing on older servers.
   met?: boolean;
 };
