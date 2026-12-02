@@ -6,6 +6,9 @@ type Decision = "PENDING" | "ACCEPTED" | "DECLINED";
 
 export type MatchedPerson = { name: string | null; headline: string | null; skills: string[] };
 
+// Where and when the two can meet: times are UTC, to be shown in the venue's `timezone`.
+export type MatchMeeting = { place: string; venue: string; startsAt: string; endsAt: string; timezone: string };
+
 // A match as the server sends it. `personName` arrives before anyone accepted, so the app never shows it.
 export type Match = {
   id: string;
@@ -16,6 +19,11 @@ export type Match = {
   sharedLanguages: string[];
   createdAt: string;
   person: MatchedPerson | null;
+  // Missing on older servers, null when no table was free.
+  meeting?: MatchMeeting | null;
+  // True when the meeting time was taken before both accepted: the server refuses an accept.
+  expired?: boolean;
+  expiredReason?: "TIME_TAKEN" | "TIMED_OUT" | null;
 };
 
 type MatchesState = {

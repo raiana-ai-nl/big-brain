@@ -7,6 +7,7 @@ import { fonts, palette } from "@/features/onboarding/theme";
 
 import { DuoIcon, Icon, type DuoName } from "./icons";
 import type { Match } from "./useMatches";
+import { whereAndWhen } from "./venue-time";
 
 const CARD_WIDTH = 272;
 const MAX_REASONS = 3;
@@ -78,12 +79,26 @@ function MatchCard({ match, index, onDecide }: { match: Match; index: number; on
           </View>
         ))}
       </View>
+      {match.expired ? (
+        <Text style={styles.where}>
+          {match.expiredReason === "TIMED_OUT" ? "No longer available: it was not accepted in time." : "No longer available: the meeting time was taken."}
+        </Text>
+      ) : match.meeting ? (
+        <Text style={styles.where} numberOfLines={1}>
+          {whereAndWhen(match.meeting.place, match.meeting.startsAt, match.meeting.timezone)}
+        </Text>
+      ) : null}
       <View style={styles.actions}>
         <Pressable style={[styles.button, styles.pass]} onPress={() => onDecide(false)} accessibilityRole="button">
           <Icon name="close" size={16} />
           <Text style={styles.passText}>Pass</Text>
         </Pressable>
-        <Pressable style={[styles.button, styles.meet]} onPress={() => onDecide(true)} accessibilityRole="button">
+        <Pressable
+          style={[styles.button, styles.meet, match.expired && styles.unavailable]}
+          onPress={() => onDecide(true)}
+          disabled={match.expired === true}
+          accessibilityRole="button"
+        >
           <Icon name="check" size={16} color={palette.surface} />
           <Text style={styles.meetText}>Meet</Text>
         </Pressable>
@@ -142,6 +157,8 @@ const styles = StyleSheet.create({
   reasons: { gap: 8 },
   reason: { flexDirection: "row", alignItems: "center", gap: 10 },
   reasonText: { flex: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: palette.inkSoft },
+  where: { fontFamily: fonts.mono, fontSize: 12, color: palette.muted },
+  unavailable: { opacity: 0.35 },
   actions: { flexDirection: "row", gap: 8 },
   button: { flex: 1, height: 42, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   pass: { borderWidth: 1, borderColor: palette.line },
