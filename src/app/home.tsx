@@ -1,9 +1,10 @@
 import { Link, Redirect, Stack, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { signOut } from "@/features/auth/sign-out";
-import { joinBigBrain } from "@/features/big-brain/device";
+import { deviceId, joinBigBrain } from "@/features/big-brain/device";
+import { watchMatchPushes } from "@/features/big-brain/push";
 import { syncGraph } from "@/features/big-brain/sync";
 import { loadDashboardGraph, type DashboardGraph, type NodeKind } from "@/features/dashboard/load-graph";
 import { KIND_COLORS, ProfileGraph } from "@/features/dashboard/ProfileGraph";
@@ -50,6 +51,23 @@ export default function Home() {
     }, []),
   );
 
+  // While signed in, tell Big Brain about every match push this phone receives.
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!uid) return;
+    let stop: (() => void) | undefined;
+    let active = true;
+    deviceId()
+      .then((id) => {
+        if (active) stop = watchMatchPushes(id);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [uid]);
+
   async function onJoin() {
     if (!graph) return;
     setJoining(true);
@@ -61,7 +79,7 @@ export default function Home() {
       const known = stats.nodesMerged + stats.nodesUnchanged;
       Alert.alert(
         "Joined Big Brain",
-        `This phone is registered as "${device.name}".\nGraph synced: ${stats.nodesCreated} new, ${known} already in Big Brain.`,
+        `This phone is registered as "${device.name}".\nGraph synced: ${stats.nodesCreated} new, ${known} already in Big Brain.\nNotifications: ${device.hasPushToken ? "on" : "off"}.`,
       );
     } catch (error) {
       Alert.alert("Could not join or sync", message(error));
