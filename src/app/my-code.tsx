@@ -1,34 +1,44 @@
-import { Stack, useRouter } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { ComingSoon } from "@/features/home/ComingSoon";
 import { Icon } from "@/features/home/icons";
+import { MeetScreen } from "@/features/met/MeetScreen";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 const HOME_ROUTE = "/home";
 
+// Also opened by another person's QR code: bigbrain://my-code?code=<their code>.
 export default function MyCode() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { code } = useLocalSearchParams<{ code?: string }>();
   const back = () => (router.canGoBack() ? router.back() : router.replace(HOME_ROUTE));
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
-      <Pressable onPress={back} style={[styles.back, { top: insets.top + 8 }]} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back">
-        <View style={styles.chevron}>
-          <Icon name="chevron" size={16} />
-        </View>
-        <Text style={styles.backText}>Back</Text>
-      </Pressable>
-      <ComingSoon title="My code" body="Your QR code, and a scanner for someone else's, will live here." topGap={44} />
+      <ScrollView
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32, paddingHorizontal: 22 }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
+        <Pressable onPress={back} style={styles.back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back">
+          <View style={styles.chevron}>
+            <Icon name="chevron" size={16} />
+          </View>
+          <Text style={styles.backText}>Back</Text>
+        </Pressable>
+        <Text style={styles.title}>My code</Text>
+        <MeetScreen key={code ?? "mine"} scannedCode={code} />
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.surface },
-  back: { position: "absolute", left: 18, zIndex: 1, flexDirection: "row", alignItems: "center", gap: 4 },
+  back: { flexDirection: "row", alignItems: "center", gap: 4, height: 36, alignSelf: "flex-start" },
   chevron: { transform: [{ scaleX: -1 }] },
   backText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.ink },
+  title: { fontFamily: fonts.display, fontSize: 30, color: palette.ink, marginTop: 12, marginBottom: 18 },
 });

@@ -49,6 +49,17 @@ const rows = await query("MATCH (n:Note) RETURN n.title AS title");
 - iOS only: Relate publishes no Android build, and importing the module on Android or web throws.
 - Relate docs index: https://relatedb.ai/docs/llms.txt. Swift API: https://relatedb.ai/docs/reference/api/swift.md
 
+## Meeting in person: phone-to-phone graph swap (iOS only)
+
+Two people who meet swap their graphs straight between their phones; Big Brain only hears that they met.
+
+- **Code.** The Me page (and `/my-code`) shows a QR code holding `bigbrain://my-code?code=<8 characters>`, new each time the page opens. The other person scans it (in-app scanner, the phone's camera, or by typing the code).
+- **Link.** `modules/nearby-exchange/` wraps Apple's MultipeerConnectivity (Bluetooth and peer-to-peer Wi-Fi, no server). Two phones find each other only with the same code, and every message is sealed with a key made from it (`ios/NearbyExchange.swift`). `Info.plist` needs `NSLocalNetworkUsageDescription` and `NSBonjourServices` (`_bb-met._tcp`, `_bb-met._udp`), set in `app.json`.
+- **Swap.** `src/features/met/exchange.ts`: each phone sends its own graph (the shape of a sync push), saves the other's with `importStatements` (`exchange-graph.ts`), and answers "done".
+- **`fromPerson`.** Everything received is marked with the other person's id. `exportGraph` leaves it out, so a phone never pushes someone else's graph to Big Brain as its own; only the person's name goes along, as the end of this phone's own `MET` relationship.
+- **Own person.** The store now holds other people too: queries about "the" person must start from `OWN_PERSON` (`src/linkedin/own-graph.ts`), never from a bare `(:Person)`.
+- **Big Brain.** After the swap the phone sends `POST /met {personId}` and syncs, which carries `(me)-[:MET]->(them)`.
+
 ## Authentication (Firebase Auth: Google or email and password)
 
 People sign in with Google or with an email and password, through React Native Firebase (`@react-native-firebase/app` and `@react-native-firebase/auth`). Google uses `@react-native-google-signin/google-signin` to get a Google ID token, which signs in to Firebase. Creating an account by email asks for a name, an email and a password.
@@ -86,6 +97,9 @@ The parser and graph code are ported from the hackathon `relate-test` scripts. O
 - `src/features/big-brain/device.ts`: `joinBigBrain(personId?)` registers this phone (`POST /devices/register`). The device id is created once and kept in the Relate store as an `AppDevice` node, which is not part of the profile graph and must not be pushed.
 - `src/features/big-brain/sync.ts`: `exportGraph()` reads the profile graph from Relate in the shape the server merges (node id = the node's own `id`, or `Label:key` for shared nodes; no nulls, no `AppDevice`), and `syncGraph(deviceId)` sends it to `POST /sync/push`. The export matches what the `relate-test` scripts send.
 - `src/features/big-brain/push.ts`: push notifications through `@react-native-firebase/messaging`. `pushToken()` asks for notification permission and returns the FCM token (null when refused or unavailable); `joinBigBrain` sends it as `pushToken`. `watchMatchPushes(deviceId)`, started on home while signed in, confirms every match push that arrives in the foreground or that the user tapped (`POST /matches/:id/received`). Pushes that arrive while the app is closed and are never tapped are not confirmed.
+- Meetups: Big Brain places people who share a skill in a group with a room and time, and pushes `MEETUP_INVITE` (data: `meetupId`). `src/features/home/useMeetups.ts` reads `GET /meetups` (polled like matches) and `MeetupCards.tsx` shows the invite on home under "Your meetup", in the venue's timezone. There is nothing to accept. `push.ts` confirms the push with `POST /meetups/:id/received`.
+- One-to-one matches carry no place or time: the two agree on that themselves (chat, to be built). A match has `met` (true once the two confirmed they met in person; the trigger, a QR scan, is not built), which unlocks `GET /matches/:id/graph` on the server. The app does not use either yet.
+- Chat: once both people accepted a match, `src/app/match/[id].tsx` shows `MatchChat` (`src/features/matches/`), where the two agree where to meet. `useMatchChat` polls `GET /matches/:id/messages?after=<last id>` every 4 seconds and sends with `POST`. A `MATCH_MESSAGE` push (no text in it) opens the same match screen when tapped; it is not confirmed with `/received`.
 - Push needs native config, all in `app.json` (`ios.entitlements` `aps-environment`, `UIBackgroundModes: remote-notification`) and `firebase.json` (banner shown while the app is open). Real delivery also needs an APNs key uploaded in the Firebase console. To see a banner without it: `xcrun simctl push booted ai.raiana.bigbrain payload.json`.
 - The "Join Big Brain" button on the dashboard does both in one tap: `joinBigBrain(personId)`, then `syncGraph(device.id)`. Both are safe to repeat; after the first time the button reads "Sync again".
 

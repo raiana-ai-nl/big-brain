@@ -17,6 +17,11 @@
       "infoPlist": {
         "UIBackgroundModes": [
           "remote-notification"
+        ],
+        "NSLocalNetworkUsageDescription": "Big Brain connects straight to the phone of a person you meet, to swap your graphs.",
+        "NSBonjourServices": [
+          "_bb-met._tcp",
+          "_bb-met._udp"
         ]
       }
     },
@@ -60,6 +65,14 @@
         {
           "microphonePermission": "Big Brain records your meetings so they can be transcribed.",
           "enableBackgroundRecording": true
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Big Brain uses the camera to scan the code of a person you meet.",
+          "microphonePermission": "Big Brain records your meetings so they can be transcribed.",
+          "recordAudioAndroid": false
         }
       ]
     ],

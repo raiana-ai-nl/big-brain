@@ -7,6 +7,7 @@ import type { Match } from "@/features/home/useMatches";
 import { useOwnGraph } from "@/features/home/useOwnGraph";
 import { AnonAvatar } from "@/features/matches/AnonAvatar";
 import { DecisionButtons } from "@/features/matches/DecisionButtons";
+import { MatchChat } from "@/features/matches/MatchChat";
 import { MatchDetailSkeleton } from "@/features/matches/MatchSkeletons";
 import { ago, fitText, hasFit, sharedCount } from "@/features/matches/match-format";
 import { ReasonGroups } from "@/features/matches/ReasonGroups";
@@ -15,9 +16,10 @@ import { useMatch } from "@/features/matches/useMatch";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 const MATCHES_ROUTE = "/matches";
+const ME_ROUTE = "/me";
 
 function outcome(match: Match): string | null {
-  if (match.status === "ACCEPTED") return `It's a match. ${match.person?.name ?? "They"} said yes too. Go and say hello.`;
+  if (match.status === "ACCEPTED") return `It's a match. ${match.person?.name ?? "They"} said yes too. Agree below where to meet.`;
   if (match.myDecision === "ACCEPTED") return "You said yes. If they say yes too, you'll get a notification and see who they are.";
   if (match.myDecision === "DECLINED") return "You passed on this match.";
   return null;
@@ -60,7 +62,11 @@ export default function MatchDetail() {
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + (pending ? 100 : 32) }}>
+      <ScrollView
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + (pending ? 100 : 32) }}
+        keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
+      >
         <View style={styles.topRow}>
           <Pressable onPress={back} style={styles.back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back to matches">
             <View style={styles.flip}>
@@ -86,6 +92,16 @@ export default function MatchDetail() {
                 Their name and the rest of their graph stay hidden until you <Text style={styles.whyBold}>both press Meet</Text>.
               </Text>
             )}
+            {match.status === "ACCEPTED" && <MatchChat matchId={match.id} name={match.person?.name ?? "your match"} />}
+            {match.status === "ACCEPTED" &&
+              (match.met ? (
+                <Text style={styles.result}>You two met in person, and swapped your graphs.</Text>
+              ) : (
+                <Pressable onPress={() => router.push(ME_ROUTE)} style={styles.meet} accessibilityRole="button">
+                  <Text style={styles.meetTitle}>Together now?</Text>
+                  <Text style={styles.meetBody}>Open your code on the Me page and let them scan it. Your phones then swap your graphs directly.</Text>
+                </Pressable>
+              ))}
           </View>
         )}
       </ScrollView>
@@ -118,5 +134,8 @@ const styles = StyleSheet.create({
   why: { backgroundColor: "#f1f3f7", borderRadius: 16, padding: 14, fontFamily: fonts.body, fontSize: 13.5, lineHeight: 20, color: palette.inkSoft },
   whyBold: { fontFamily: fonts.bodySemibold, color: palette.ink },
   result: { backgroundColor: palette.accentSoft, borderRadius: 16, padding: 14, fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: palette.ink },
+  meet: { gap: 4, borderWidth: 1, borderColor: palette.line, borderRadius: 16, padding: 14 },
+  meetTitle: { fontFamily: fonts.bodySemibold, fontSize: 14, color: palette.ink },
+  meetBody: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 20, color: palette.muted },
   actions: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 22, paddingTop: 12, backgroundColor: "rgba(251, 251, 253, 0.94)", borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.line },
 });

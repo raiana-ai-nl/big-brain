@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 
 import { onMatchesChanged } from "@/features/home/match-updates";
 import { normalise, type Match } from "@/features/home/useMatches";
@@ -14,20 +15,23 @@ export function useMatch(id: string | undefined): MatchState {
   const [error, setError] = useState<string | null>(null);
   const [deciding, setDeciding] = useState(false);
 
-  useEffect(() => {
-    if (!id) return;
-    let active = true;
-    const load = () =>
-      bigBrain<Match>("GET", `/matches/${encodeURIComponent(id)}`)
-        .then((loaded) => active && setMatch(normalise(loaded)))
-        .catch((e) => active && setError(message(e)));
-    void load();
-    const stopPushes = onMatchesChanged(load);
-    return () => {
-      active = false;
-      stopPushes();
-    };
-  }, [id]);
+  // Reloads when the page comes back into view (the two may have met meanwhile) and on a match push.
+  useFocusEffect(
+    useCallback(() => {
+      if (!id) return;
+      let active = true;
+      const load = () =>
+        bigBrain<Match>("GET", `/matches/${encodeURIComponent(id)}`)
+          .then((loaded) => active && setMatch(normalise(loaded)))
+          .catch((e) => active && setError(message(e)));
+      void load();
+      const stopPushes = onMatchesChanged(load);
+      return () => {
+        active = false;
+        stopPushes();
+      };
+    }, [id]),
+  );
 
   const decide = useCallback(
     async (accept: boolean) => {
