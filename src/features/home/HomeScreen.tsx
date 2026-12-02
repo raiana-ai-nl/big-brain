@@ -1,11 +1,13 @@
 import { BlurView } from "expo-blur";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { DashboardGraph } from "@/features/dashboard/load-graph";
 import { useBigBrainStatus } from "@/features/join/useBigBrainStatus";
+import { PullToMatch, usePullScroll } from "@/features/matches/PullToMatch";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 import { EventCards } from "./EventCards";
@@ -74,12 +76,15 @@ export function HomeScreen({ graph }: { graph: DashboardGraph }) {
   const { toReview, accepted, loading, failed, refreshing, refresh, decide } = useMatches();
   const now = new Date();
   const pullToRefresh = () => void Promise.all([refresh(), checkNow()]);
+  const { scrollY, onScroll } = usePullScroll();
 
   return (
     <View style={styles.screen}>
-      <ScrollView
+      <Animated.ScrollView
         style={styles.screen}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} tintColor={palette.muted} progressViewOffset={insets.top} />}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} tintColor="transparent" />}
         contentContainerStyle={{
           paddingTop: insets.top + 4,
           paddingBottom: bottomSpace,
@@ -138,7 +143,8 @@ export function HomeScreen({ graph }: { graph: DashboardGraph }) {
         >
           <GraphStrip graph={graph} onOpen={() => router.push(ME_ROUTE)} />
         </Section>
-      </ScrollView>
+      </Animated.ScrollView>
+      <PullToMatch scrollY={scrollY} refreshing={refreshing} top={insets.top} />
       <BlurView
         intensity={30}
         tint="light"

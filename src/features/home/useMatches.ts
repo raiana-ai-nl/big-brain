@@ -39,6 +39,7 @@ type MatchesState = {
 };
 
 const POLL_MS = 20000;
+const MIN_REFRESH_MS = 1100;
 
 // Older servers leave some lists out; treat a missing list as empty.
 export function normalise(match: Match): Match {
@@ -82,7 +83,7 @@ export function useMatches(): MatchesState {
 
   const refresh = useCallback(async () => {
     setRefreshing(true);
-    await load();
+    await Promise.all([load(), new Promise((resolve) => setTimeout(resolve, MIN_REFRESH_MS))]);
     if (mounted.current) setRefreshing(false);
   }, [load]);
 
