@@ -17,7 +17,7 @@ export function nameKey(name: string | null): string | null {
   return name === null ? null : name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-const NO_EXTRAS: ProfileExtras = { interests: [], goals: [] };
+const NO_EXTRAS: ProfileExtras = { interests: [], goals: [], ownSkills: [] };
 
 // Interests and goals are shared nodes too, so two people with the same interest connect.
 const EXTRAS: { key: keyof ProfileExtras; label: string; rel: string }[] = [
@@ -34,6 +34,7 @@ export async function saveProfile(p: Profile, extras: ProfileExtras = NO_EXTRAS,
     ...otherPeopleStatements(p),
     ...profileStatements(p),
     ...extraStatements(p, extras),
+    ...(p.id ? [ownSkillsStatement(p.id, extras.ownSkills)] : []),
     ...meetingInterestStatements(p),
     ...owner,
     unlinkedNodesStatement(),
@@ -55,7 +56,7 @@ function otherPeopleStatements(p: Profile): Statement[] {
 }
 
 // AppDevice is the phone's own id, not part of the profile, so it stays.
-function unlinkedNodesStatement(): Statement {
+export function unlinkedNodesStatement(): Statement {
   return { cypher: "MATCH (n) WHERE NOT n:AppDevice AND NOT n:Person AND NOT (n)--() DELETE n" };
 }
 
@@ -70,6 +71,14 @@ function meetingInterestStatements(p: Profile): Statement[] {
       parameters: { id: p.id },
     },
   ];
+}
+
+// Marks the skills the person added themselves, so reading a new PDF keeps them.
+export function ownSkillsStatement(personId: string, ownSkills: string[]): Statement {
+  return {
+    cypher: "MATCH (:Person {id: $id})-[r:HAS_SKILL]->(n:Skill) WHERE n.key IN $keys SET r.own = true",
+    parameters: { id: personId, keys: ownSkills.map(nameKey) },
+  };
 }
 
 function extraStatements(p: Profile, extras: ProfileExtras): Statement[] {
@@ -93,10 +102,10 @@ export function profileStatements(p: Profile): Statement[] {
       cypher: `MERGE (p:Person {id: $id})
                SET p.name = $name, p.headline = $headline, p.location = $location,
                    p.summary = $summary, p.email = $email, p.linkedinUrl = $linkedinUrl,
-                   p.otherContacts = $otherContacts`,
+                   p.otherContacts = $otherContacts, p.pdfReadAt = $pdfReadAt`,
       parameters: {
         id, name: p.name, headline: p.headline, location: p.location, summary: p.summary,
-        email: p.email, linkedinUrl: p.linkedinUrl, otherContacts: p.otherContacts,
+        email: p.email, linkedinUrl: p.linkedinUrl, otherContacts: p.otherContacts, pdfReadAt: new Date().toISOString(),
       },
     },
     // A re-run replaces this person's profile; shared nodes and their meetings stay.

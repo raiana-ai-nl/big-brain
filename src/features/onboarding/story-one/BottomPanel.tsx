@@ -9,7 +9,6 @@ type TimeProps = { time: SharedValue<number> };
 
 const RIPPLE_SCALE = 18;
 const LABEL_FADE = 0.3;
-const UNCHOSEN_OPACITY = 0.4;
 
 function ConnectButtonLabels({ time }: TimeProps) {
   const idle = useAnimatedStyle(() => ({ opacity: 1 - cue(time.value, CUE.connecting, LABEL_FADE) }));
@@ -20,14 +19,14 @@ function ConnectButtonLabels({ time }: TimeProps) {
   return (
     <>
       <Animated.View style={[styles.label, idle]}>
-        <Text style={styles.primaryText}>Connect LinkedIn</Text>
+        <Text style={styles.primaryText}>Add LinkedIn PDF</Text>
       </Animated.View>
       <Animated.View style={[styles.label, busy]}>
         <ActivityIndicator size="small" color={palette.surface} />
-        <Text style={styles.primaryText}>Connecting…</Text>
+        <Text style={styles.primaryText}>Reading your PDF…</Text>
       </Animated.View>
       <Animated.View style={[styles.label, done]}>
-        <Text style={styles.primaryText}>LinkedIn connected</Text>
+        <Text style={styles.primaryText}>LinkedIn PDF added</Text>
       </Animated.View>
     </>
   );
@@ -44,16 +43,12 @@ function Ripple({ time }: TimeProps) {
 
 export function ConnectOptions({ time }: TimeProps) {
   const enter = useFadeSlide(time, CUE.options, 0.5);
-  const secondary = useAnimatedStyle(() => ({ opacity: 1 - (1 - UNCHOSEN_OPACITY) * cue(time.value, CUE.collapse, 0.4) }));
   return (
     <Animated.View style={[styles.options, enter]}>
       <View style={[styles.button, styles.primary]}>
         <Ripple time={time} />
         <ConnectButtonLabels time={time} />
       </View>
-      <Animated.View style={[styles.button, styles.secondary, secondary]}>
-        <Text style={styles.secondaryText}>Fill in a form</Text>
-      </Animated.View>
     </Animated.View>
   );
 }
@@ -62,9 +57,7 @@ const styles = StyleSheet.create({
   options: { gap: 10, marginTop: 12 },
   button: { height: 50, borderRadius: 14, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   primary: { backgroundColor: palette.ink },
-  secondary: { borderWidth: 1, borderColor: palette.line, backgroundColor: palette.surface },
   label: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   primaryText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.surface },
-  secondaryText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.ink },
   ripple: { position: "absolute", width: 16, height: 16, borderRadius: 8, backgroundColor: "rgba(251,251,253,0.35)" },
 });

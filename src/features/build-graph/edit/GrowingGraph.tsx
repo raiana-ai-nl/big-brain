@@ -107,7 +107,7 @@ export function GrowingGraph({ initial, colors }: { initial: string; colors: str
 }
 
 const styles = StyleSheet.create({
-  panel: { backgroundColor: palette.background, borderRadius: 16, paddingHorizontal: 14, paddingTop: 12, marginTop: 16 },
+  panel: { backgroundColor: palette.background, borderWidth: 1, borderColor: palette.line, borderRadius: 16, paddingHorizontal: 14, paddingTop: 12, marginTop: 16 },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
   title: { fontFamily: fonts.bodySemibold, fontSize: 14, color: palette.ink },
   count: { fontFamily: fonts.body, fontSize: 14, color: palette.muted },

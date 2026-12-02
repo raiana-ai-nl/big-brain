@@ -1,12 +1,12 @@
 import { Canvas, Circle, Line, vec } from "@shopify/react-native-skia";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, type GestureResponderEvent, type LayoutChangeEvent } from "react-native";
+import { Pressable, StyleSheet, type GestureResponderEvent, type LayoutChangeEvent, type StyleProp, type ViewStyle } from "react-native";
 
 import { palette } from "@/features/onboarding/theme";
 
 import type { DashboardNode, NodeKind } from "./load-graph";
 
-type Props = { nodes: DashboardNode[]; selectedId: string | null; onSelect: (id: string | null) => void };
+type Props = { nodes: DashboardNode[]; selectedId: string | null; onSelect: (id: string | null) => void; style?: StyleProp<ViewStyle> };
 type Placed = { node: DashboardNode; x: number; y: number; radius: number };
 
 export const KIND_COLORS: Record<NodeKind, string> = {
@@ -44,7 +44,7 @@ function place(nodes: DashboardNode[], width: number, height: number): Placed[] 
 }
 
 // The user's own graph, drawn like the onboarding animation. No labels: tap a dot to select it.
-export function ProfileGraph({ nodes, selectedId, onSelect }: Props) {
+export function ProfileGraph({ nodes, selectedId, onSelect, style }: Props) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const placed = useMemo(() => place(nodes, size.width, size.height), [nodes, size]);
   const centre = placed[0];
@@ -69,7 +69,7 @@ export function ProfileGraph({ nodes, selectedId, onSelect }: Props) {
   };
 
   return (
-    <Pressable style={styles.stage} onLayout={onLayout} onPress={onPress} accessibilityLabel="Your graph">
+    <Pressable style={[styles.stage, style]} onLayout={onLayout} onPress={onPress} accessibilityLabel="Your graph">
       <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
         {centre
           ? placed.slice(1).map((p) => (

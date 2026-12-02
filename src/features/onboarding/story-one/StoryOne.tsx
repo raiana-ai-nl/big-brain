@@ -33,7 +33,7 @@ export function StoryOne({ time }: StoryContentProps) {
         <RevealTitle text="Create your personal graph" time={time} start={CUE.headline} />
       </View>
       <Animated.Text style={[styles.subtitle, subtitle]}>
-        Connect LinkedIn or fill in a short form. We turn it into a graph of who you are and what you know.
+        Add your LinkedIn profile as a PDF. We turn it into a graph of who you are and what you know.
       </Animated.Text>
       <View style={styles.stage} onLayout={onLayout}>
         <GraphStage time={time} width={size.width} height={size.height} />
