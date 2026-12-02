@@ -18,7 +18,7 @@ function initials(name: string): string {
 
 function Row({ match, last }: { match: Match; last: boolean }) {
   const name = match.person?.name ?? "Your match";
-  const shared = match.sharedSkills[0] ?? match.sharedLanguages[0];
+  const shared = match.sharedSkills[0] ?? match.sharedInterests[0] ?? match.sharedLanguages[0];
   return (
     <View style={styles.row}>
       <View style={styles.rail}>

@@ -1,4 +1,5 @@
 import { getIdToken } from "@react-native-firebase/auth";
+import type { File } from "expo-file-system";
 
 import { auth } from "@/lib/firebase";
 
@@ -8,23 +9,60 @@ const BASE_URL = process.env.EXPO_PUBLIC_BIG_BRAIN_URL ?? "https://raiana-bigbra
 
 type ApiError = { code?: string; message?: string };
 
-// Calls the Big Brain API as the signed-in user. Throws with the server's own message on an error status.
-export async function bigBrain<T>(method: "GET" | "POST", path: string, body?: object): Promise<T> {
+const UNREACHABLE = `Cannot reach Big Brain at ${BASE_URL}. Is this phone on the same network, and does it trust the server's CA?`;
+
+async function bearer(): Promise<string> {
   const user = auth.currentUser;
   if (!user) throw new Error("Sign in before talking to Big Brain");
-  const token = await getIdToken(user);
+  return `Bearer ${await getIdToken(user)}`;
+}
+
+function failure(status: number, json: ApiError): Error {
+  return new Error(`${status} ${json.code ?? ""}: ${json.message ?? "request failed"}`);
+}
+
+// Calls the Big Brain API as the signed-in user. Throws with the server's own message on an error status.
+export async function bigBrain<T>(method: "GET" | "POST", path: string, body?: object): Promise<T> {
+  const authorization = await bearer();
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}/api/v1${path}`, {
       method,
-      headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) },
+      headers: { authorization, ...(body ? { "content-type": "application/json" } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
   } catch {
-    throw new Error(`Cannot reach Big Brain at ${BASE_URL}. Is this phone on the same network, and does it trust the server's CA?`);
+    throw new Error(UNREACHABLE);
   }
   const json = (await response.json()) as T & ApiError;
-  if (!response.ok) throw new Error(`${response.status} ${json.code ?? ""}: ${json.message ?? "request failed"}`);
+  if (!response.ok) throw failure(response.status, json);
+  return json;
+}
+
+// POSTs a file as the raw request body (native upload, nothing read into JavaScript) and returns the JSON answer.
+export async function bigBrainUpload<T>(path: string, file: File, contentType: string, signal?: AbortSignal): Promise<T> {
+  const authorization = await bearer();
+  let result: Awaited<ReturnType<File["upload"]>>;
+  try {
+    result = await file.upload(`${BASE_URL}/api/v1${path}`, {
+      httpMethod: "POST",
+      // Not the default background session: in expo-file-system 58.0.15 creating it on the module's
+      // queue trips a main-thread assertion and crashes the app (NetworkTaskSessionManager.createBackgroundSession).
+      sessionType: "foreground",
+      headers: { authorization, "content-type": contentType },
+      ...(signal ? { signal } : {}),
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error(UNREACHABLE);
+  }
+  let json: T & ApiError;
+  try {
+    json = JSON.parse(result.body) as T & ApiError;
+  } catch {
+    throw new Error(`${result.status}: unexpected answer from Big Brain`);
+  }
+  if (result.status < 200 || result.status >= 300) throw failure(result.status, json);
   return json;
 }
 

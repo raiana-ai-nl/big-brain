@@ -4,7 +4,7 @@ import { bigBrain } from "@/lib/big-brain-api";
 
 type Decision = "PENDING" | "ACCEPTED" | "DECLINED";
 
-export type MatchedPerson = { name: string | null; headline: string | null; skills: string[] };
+export type MatchedPerson = { name: string | null; headline: string | null; skills: string[]; interests?: string[] };
 
 // Where and when the two can meet: times are UTC, to be shown in the venue's `timezone`.
 export type MatchMeeting = { place: string; venue: string; startsAt: string; endsAt: string; timezone: string };
@@ -16,6 +16,8 @@ export type Match = {
   myDecision: Decision;
   score: number;
   sharedSkills: string[];
+  /** Interests both have, including topics of their meetings. */
+  sharedInterests: string[];
   sharedLanguages: string[];
   createdAt: string;
   person: MatchedPerson | null;
@@ -24,11 +26,15 @@ export type Match = {
   // True when the meeting time was taken before both accepted: the server refuses an accept.
   expired?: boolean;
   expiredReason?: "TIME_TAKEN" | "TIMED_OUT" | null;
+  /** Fit from 0 to 100, once the server sends it. */
+  fit?: number | null;
 };
 
 type MatchesState = {
   toReview: Match[];
   accepted: Match[];
+  waiting: Match[];
+  passed: Match[];
   loading: boolean;
   failed: boolean;
   decide: (id: string, accept: boolean) => Promise<void>;
@@ -37,8 +43,8 @@ type MatchesState = {
 const POLL_MS = 20000;
 
 // Older servers leave some lists out; treat a missing list as empty.
-function normalise(match: Match): Match {
-  return { ...match, sharedSkills: match.sharedSkills ?? [], sharedLanguages: match.sharedLanguages ?? [], score: match.score ?? match.sharedSkills?.length ?? 0 };
+export function normalise(match: Match): Match {
+  return { ...match, sharedSkills: match.sharedSkills ?? [], sharedInterests: match.sharedInterests ?? [], sharedLanguages: match.sharedLanguages ?? [], score: match.score ?? match.sharedSkills?.length ?? 0 };
 }
 
 // The signed-in person's matches: the ones still waiting for their decision, and the ones both people accepted.
@@ -77,9 +83,12 @@ export function useMatches(): MatchesState {
     }
   }, []);
 
+  const newestFirst = [...matches].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return {
-    toReview: matches.filter((m) => m.myDecision === "PENDING"),
-    accepted: matches.filter((m) => m.status === "ACCEPTED"),
+    toReview: newestFirst.filter((m) => m.myDecision === "PENDING"),
+    accepted: newestFirst.filter((m) => m.status === "ACCEPTED"),
+    waiting: newestFirst.filter((m) => m.myDecision === "ACCEPTED" && m.status !== "ACCEPTED"),
+    passed: newestFirst.filter((m) => m.myDecision === "DECLINED"),
     loading,
     failed,
     decide,

@@ -59,11 +59,17 @@ async function confirmReceived(push: Push, deviceId: string): Promise<void> {
 }
 
 // Confirms match and meetup pushes that arrive while the app is open, or that the user tapped to open it.
+// A tapped match push also calls `onOpen` with its match id, so the app can show that match.
 // Returns the function that stops listening.
-export function watchMatchPushes(deviceId: string): () => void {
+export function watchMatchPushes(deviceId: string, onOpen?: (matchId: string) => void): () => void {
   const messaging = getMessaging();
   const confirm = (push: Push) => confirmReceived(push, deviceId);
-  void getInitialNotification(messaging).then(confirm);
-  const stops = [onMessage(messaging, confirm), onNotificationOpenedApp(messaging, confirm)];
+  const open = (push: Push) => {
+    void confirm(push);
+    const matchId = push?.data?.matchId;
+    if (onOpen && typeof matchId === "string") onOpen(matchId);
+  };
+  void getInitialNotification(messaging).then(open);
+  const stops = [onMessage(messaging, confirm), onNotificationOpenedApp(messaging, open)];
   return () => stops.forEach((stop) => stop());
 }

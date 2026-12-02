@@ -64,7 +64,19 @@ function LanguageArt() {
   );
 }
 
-const DUO_ART = { skill: SkillArt, language: LanguageArt } as const;
+// A topic you care about: a star in the interest colour of the graph.
+function InterestArt() {
+  const star = useMemo(() => Skia.Path.MakeFromSVGString("M12 3l2.4 5.6 6.1.5-4.6 4 1.4 5.9L12 15.9 6.7 19l1.4-5.9-4.6-4 6.1-.5z")!, []);
+  return (
+    <>
+      <Path path={star} color={palette.interest} />
+      <Path path={star} style="stroke" strokeWidth={1.2} strokeJoin="round" color="#c9b8f0" />
+      <Circle cx={18.5} cy={17.5} r={3} color={YELLOW} />
+    </>
+  );
+}
+
+const DUO_ART = { skill: SkillArt, interest: InterestArt, language: LanguageArt } as const;
 
 export type DuoName = keyof typeof DUO_ART;
 

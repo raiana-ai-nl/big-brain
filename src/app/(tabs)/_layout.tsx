@@ -1,4 +1,4 @@
-import { Redirect, Stack } from "expo-router";
+import { Redirect, Stack, useRouter } from "expo-router";
 import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
@@ -14,22 +14,23 @@ import { useAuthSession } from "@/lib/useAuthSession";
 const LOGIN_ROUTE = "/login";
 const BUILD_GRAPH_ROUTE = "/build-graph";
 
-// While signed in, tell Big Brain about every match push this phone receives.
+// While signed in, tell Big Brain about every match push this phone receives; tapping one opens that match.
 function useMatchPushes(uid: string | undefined) {
+  const router = useRouter();
   useEffect(() => {
     if (!uid) return;
     let stop: (() => void) | undefined;
     let active = true;
     deviceId()
       .then((id) => {
-        if (active) stop = watchMatchPushes(id);
+        if (active) stop = watchMatchPushes(id, (matchId) => router.push({ pathname: "/match/[id]", params: { id: matchId } }));
       })
       .catch(() => {});
     return () => {
       active = false;
       stop?.();
     };
-  }, [uid]);
+  }, [uid, router]);
 }
 
 // The signed-in app: five tabs under one floating frosted menu. Without a session it goes to login, without a graph to the onboarding.

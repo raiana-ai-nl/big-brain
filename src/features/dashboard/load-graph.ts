@@ -1,3 +1,5 @@
+import { OWN_PERSON } from "@/linkedin/own-graph";
+
 import { transaction, type Row } from "../../../modules/relate-store";
 
 export type NodeKind = "person" | "company" | "school" | "skill" | "certification" | "award" | "publication" | "language" | "interest" | "target";
@@ -27,7 +29,7 @@ const period = (row: Row): string | null => {
 // Roles and studies are folded into their company or school. Null when no graph was created yet.
 export async function loadDashboardGraph(): Promise<DashboardGraph | null> {
   const [people, companies, schools, languages, ...lists] = await transaction([
-    { cypher: "MATCH (p:Person) RETURN p.id AS id, p.name AS name, p.headline AS headline, p.location AS location LIMIT 1" },
+    { cypher: `${OWN_PERSON} RETURN p.id AS id, p.name AS name, p.headline AS headline, p.location AS location` },
     {
       cypher: `MATCH (:Person)-[w:WORKED_AT]->(c:Company)
                OPTIONAL MATCH (:Person)-[:HELD]->(r:Role)-[:AT]->(c)
