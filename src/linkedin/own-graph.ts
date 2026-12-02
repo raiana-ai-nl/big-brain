@@ -5,10 +5,10 @@ export function ownerStatement(personId: string, ownerUid: string): Statement {
   return { cypher: "MATCH (p:Person {id: $id}) SET p.ownerUid = $ownerUid", parameters: { id: personId, ownerUid } };
 }
 
-// The phone also holds other people now (meeting participants, linked by MATCHED_WITH), so "the" Person
+// The phone also holds other people now (meeting participants, linked by MET), so "the" Person
 // is the one this phone's account owns: the one with ownerUid. A store saved before ownerUid existed
-// falls back to the Person nobody here is MATCHED_WITH. Ends in RETURN-able `p`; append a RETURN.
-export const OWN_PERSON = `MATCH (p:Person) WHERE p.ownerUid IS NOT NULL OR NOT ()-[:MATCHED_WITH]->(p)
+// falls back to the Person nobody here has MET. Ends in RETURN-able `p`; append a RETURN.
+export const OWN_PERSON = `MATCH (p:Person) WHERE p.ownerUid IS NOT NULL OR NOT ()-[:MET]->(p)
   WITH p ORDER BY CASE WHEN p.ownerUid IS NULL THEN 1 ELSE 0 END, p.id LIMIT 1`;
 
 // This phone's own Person: id and name, or null before the onboarding created it.

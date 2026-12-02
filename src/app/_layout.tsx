@@ -26,5 +26,5 @@ export default function RootLayout() {
     return watchMeetingPushes();
   }, [uid]);
 
-  return <Stack screenOptions={{ title: "Big Brain" }} />;
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

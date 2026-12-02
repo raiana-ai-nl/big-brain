@@ -65,3 +65,19 @@ export async function bigBrainUpload<T>(path: string, file: File, contentType: s
   if (result.status < 200 || result.status >= 300) throw failure(result.status, json);
   return json;
 }
+
+const READY_PATH = "/ready";
+
+// True when the Big Brain answers its open readiness probe in time. Needs no sign-in and sends no data.
+export async function isBigBrainReachable(timeoutMs: number): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`${BASE_URL}${READY_PATH}`, { signal: controller.signal });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}

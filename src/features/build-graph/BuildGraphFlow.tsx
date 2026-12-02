@@ -12,12 +12,11 @@ import { useKeyboardVisible } from "@/lib/useKeyboardVisible";
 import { saveProfile } from "@/linkedin/profile-graph";
 import type { Profile, ProfileExtras } from "@/linkedin/types";
 
-import { DoneStep } from "./DoneStep";
 import { EditStep } from "./edit/EditStep";
 import { emptyProfile, readyToSave } from "./profile-edits";
 import { UploadStep } from "./UploadStep";
 
-type Step = "upload" | "edit" | "done";
+type Step = "upload" | "edit";
 
 const NO_EXTRAS: ProfileExtras = { interests: [], goals: [] };
 const NOTHING_FOUND = "We couldn't read a profile from this file. Use the PDF from LinkedIn's \"Save to PDF\".";
@@ -67,8 +66,7 @@ export function BuildGraphFlow() {
     setError(null);
     try {
       await saveProfile(final, extras, user?.uid);
-      setProfile(final);
-      setStep("done");
+      router.replace(HOME_ROUTE);
     } catch {
       setError(SAVE_FAILED);
     } finally {
@@ -88,8 +86,6 @@ export function BuildGraphFlow() {
     setExtras(NO_EXTRAS);
     setStep("upload");
   };
-
-  const finish = () => router.replace(HOME_ROUTE);
 
   const leave = async () => {
     await signOut();
@@ -115,7 +111,6 @@ export function BuildGraphFlow() {
             onContinue={save}
           />
         )}
-        {step === "done" && profile && <DoneStep profile={profile} extras={extras} onDone={finish} />}
       </View>
     </KeyboardAvoidingView>
   );

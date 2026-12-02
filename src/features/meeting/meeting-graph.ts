@@ -13,7 +13,7 @@ import { getMeeting, updateMeeting, type Meeting, type MeetingParticipant } from
 //   (:Meeting)-[:DISCUSSED {rank, frequency, depth}]->(:Interest {key, name})
 //   (:Person)-[:INTERESTED_IN]->(:Interest)                        the same relationship the onboarding's topics use
 //   (participant:Person {id, name})-[:ATTENDED]->(:Meeting)        everyone who joined by QR code
-//   (:Person)-[:MATCHED_WITH {since, via}]->(participant:Person)   unless the two were matched already
+//   (:Person)-[:MET {since, via}]->(participant:Person)            unless the two met already
 //
 // Interest is the existing shared node: keyed by its normalised name, so a topic from a meeting and the
 // same topic typed in the onboarding (or found by someone else) are one node, here and in Big Brain.
@@ -33,17 +33,18 @@ export async function personId(): Promise<string> {
 }
 
 // Each participant becomes a Person on this phone (the same id as their own Person, so Big Brain merges
-// them), attends the meeting once its node exists, and is a match of the organiser unless already one.
+// them), attends the meeting once its node exists, and has MET the organiser unless they met before.
+// Not MATCHED_WITH: Big Brain reserves that for a match both people accepted, and rejects it from a phone.
 export function participantStatements(personId: string, graphId: string, participants: MeetingParticipant[], now: string): Statement[] {
   return participants.flatMap((q) => [
     {
       cypher: `MATCH (me:Person {id: $me})
                MERGE (q:Person {id: $q.personId}) ON CREATE SET q.name = $q.name
                WITH me, q
-               OPTIONAL MATCH (me)-[x:MATCHED_WITH]-(q)
+               OPTIONAL MATCH (me)-[x:MET]-(q)
                WITH me, q, count(x) AS already
                WHERE already = 0
-               CREATE (me)-[:MATCHED_WITH {since: $now, via: $meeting}]->(q)`,
+               CREATE (me)-[:MET {since: $now, via: $meeting}]->(q)`,
       parameters: { me: personId, q: { personId: q.personId, name: q.name }, now, meeting: graphId },
     },
     {

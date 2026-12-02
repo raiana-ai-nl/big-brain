@@ -56,7 +56,7 @@ async function doRegister(id: string) {
 const refreshing = new Set<string>();
 
 // Fetches who joined; newcomers are shown on the meeting, added to the graph (Person, ATTENDED,
-// MATCHED_WITH) and, if the meeting was already pushed to Big Brain, pushed again.
+// MET) and, if the meeting was already pushed to Big Brain, pushed again.
 export async function refreshParticipants(id: string): Promise<void> {
   const meeting = getMeeting(id);
   if (!meeting?.graphId || meeting.registerStatus !== "done" || refreshing.has(id)) return;

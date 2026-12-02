@@ -1,0 +1,65 @@
+import { Redirect, Stack } from "expo-router";
+import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui";
+import { useEffect } from "react";
+import { StyleSheet, View } from "react-native";
+
+import { deviceId } from "@/features/big-brain/device";
+import { watchMatchPushes } from "@/features/big-brain/push";
+import { TabBar, TabButton, TABS } from "@/features/home/TabBar";
+import { useOwnGraph } from "@/features/home/useOwnGraph";
+import { palette } from "@/features/onboarding/theme";
+import { useOnboardingFonts } from "@/features/onboarding/useOnboardingFonts";
+import { useAuthSession } from "@/lib/useAuthSession";
+
+const LOGIN_ROUTE = "/login";
+const BUILD_GRAPH_ROUTE = "/build-graph";
+
+// While signed in, tell Big Brain about every match push this phone receives.
+function useMatchPushes(uid: string | undefined) {
+  useEffect(() => {
+    if (!uid) return;
+    let stop: (() => void) | undefined;
+    let active = true;
+    deviceId()
+      .then((id) => {
+        if (active) stop = watchMatchPushes(id);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [uid]);
+}
+
+// The signed-in app: five tabs under one floating frosted menu. Without a session it goes to login, without a graph to the onboarding.
+export default function TabsLayout() {
+  const fontsLoaded = useOnboardingFonts();
+  const { user, isLoading } = useAuthSession();
+  const graph = useOwnGraph();
+  useMatchPushes(user?.uid);
+
+  if (!isLoading && !user) return <Redirect href={LOGIN_ROUTE} />;
+  if (graph === null) return <Redirect href={BUILD_GRAPH_ROUTE} />;
+  if (isLoading || !fontsLoaded || graph === undefined) return <View style={styles.screen} />;
+
+  return (
+    <Tabs style={styles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <TabSlot />
+      <TabList asChild>
+        <TabBar>
+          {TABS.map((tab) => (
+            <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
+              <TabButton label={tab.label} icon={tab.icon} />
+            </TabTrigger>
+          ))}
+        </TabBar>
+      </TabList>
+    </Tabs>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: palette.surface },
+});

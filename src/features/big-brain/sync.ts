@@ -31,9 +31,16 @@ function sendable(properties: unknown): Properties {
   return out;
 }
 
+// Meeting participants used to be linked with MATCHED_WITH, which Big Brain now reserves for a match both
+// people accepted (and rejects in a push). Renames any such link to MET first; does nothing once done.
+const RENAME_MATCHED_WITH = `MATCH (a:Person)-[r:MATCHED_WITH]->(b:Person)
+  CREATE (a)-[:MET {since: r.since, via: r.via}]->(b)
+  DELETE r`;
+
 // The profile graph in this phone's Relate store, in the shape Big Brain merges. AppDevice stays on the phone.
 export async function exportGraph(): Promise<SyncGraph> {
-  const [nodes, relationships] = await transaction([
+  const [, nodes, relationships] = await transaction([
+    { cypher: RENAME_MATCHED_WITH },
     { cypher: `MATCH (n) WHERE NOT n:AppDevice RETURN ${NODE_ID("n")} AS id, labels(n) AS labels, properties(n) AS properties` },
     {
       cypher: `MATCH (a)-[r]->(b) WHERE NOT a:AppDevice AND NOT b:AppDevice
