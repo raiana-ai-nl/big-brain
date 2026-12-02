@@ -1,4 +1,4 @@
-import { Redirect, Stack, useFocusEffect } from "expo-router";
+import { Redirect, Stack, useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -13,6 +13,7 @@ import { useAuthSession } from "@/lib/useAuthSession";
 
 const LOGIN_ROUTE = "/login";
 const BUILD_GRAPH_ROUTE = "/build-graph";
+const DASHBOARD_ROUTE = "/dashboard";
 const KIND_NAMES: Record<NodeKind, string> = {
   person: "You",
   interest: "Topic",
@@ -57,6 +58,7 @@ export default function Home() {
   const [view, setView] = useState<Screen>("dashboard");
   const [checking, setChecking] = useState(false);
   const { status, checkNow } = useBigBrainStatus();
+  const router = useRouter();
 
   // Reload whenever the screen comes back into view, e.g. after creating the graph.
   useFocusEffect(
@@ -102,7 +104,10 @@ export default function Home() {
     return (
       <View style={styles.screen}>
         <Stack.Screen options={{ headerShown: false }} />
-        <OfflineScreen retrying={checking} onRetry={startJoin} onDashboard={() => setView("dashboard")} />
+        <OfflineScreen retrying={checking} onRetry={startJoin} onDashboard={() => {
+            setView("dashboard");
+            router.push(DASHBOARD_ROUTE);
+          }} />
       </View>
     );
   }
