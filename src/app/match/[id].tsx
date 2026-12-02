@@ -17,7 +17,7 @@ import { fonts, palette } from "@/features/onboarding/theme";
 const MATCHES_ROUTE = "/matches";
 
 function outcome(match: Match): string | null {
-  if (match.status === "ACCEPTED") return `It's a match. ${match.person?.name ?? "They"} said yes too. Go and say hello.`;
+  if (match.status === "ACCEPTED") return `It's a match. ${match.person?.name ?? "They"} said yes too. Start a chat to pick a place to meet.`;
   if (match.myDecision === "ACCEPTED") return "You said yes. If they say yes too, you'll get a notification and see who they are.";
   if (match.myDecision === "DECLINED") return "You passed on this match.";
   return null;
@@ -55,12 +55,14 @@ export default function MatchDetail() {
   const { match, error, deciding, decide } = useMatch(id);
   const back = () => (router.canGoBack() ? router.back() : router.replace(MATCHES_ROUTE));
   const pending = match?.myDecision === "PENDING";
+  const accepted = match?.status === "ACCEPTED";
+  const openChat = () => router.push({ pathname: "/chat/[id]", params: { id } });
   const result = match ? outcome(match) : null;
 
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + (pending ? 100 : 32) }}>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + (pending || accepted ? 100 : 32) }}>
         <View style={styles.topRow}>
           <Pressable onPress={back} style={styles.back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back to matches">
             <View style={styles.flip}>
@@ -94,6 +96,14 @@ export default function MatchDetail() {
           <DecisionButtons onDecide={decide} disabled={deciding} tall />
         </View>
       )}
+      {match && accepted && (
+        <View style={[styles.actions, { paddingBottom: insets.bottom + 12 }]}>
+          <Pressable style={styles.chat} onPress={openChat} accessibilityRole="button">
+            <Icon name="chat" size={18} color={palette.surface} />
+            <Text style={styles.chatText}>Start chatting</Text>
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }
@@ -118,5 +128,7 @@ const styles = StyleSheet.create({
   why: { backgroundColor: "#f1f3f7", borderRadius: 16, padding: 14, fontFamily: fonts.body, fontSize: 13.5, lineHeight: 20, color: palette.inkSoft },
   whyBold: { fontFamily: fonts.bodySemibold, color: palette.ink },
   result: { backgroundColor: palette.accentSoft, borderRadius: 16, padding: 14, fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: palette.ink },
+  chat: { height: 50, borderRadius: 14, backgroundColor: palette.person, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  chatText: { fontFamily: fonts.bodySemibold, fontSize: 15, color: palette.surface },
   actions: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 22, paddingTop: 12, backgroundColor: "rgba(251, 251, 253, 0.94)", borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.line },
 });

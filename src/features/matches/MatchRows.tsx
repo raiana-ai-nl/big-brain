@@ -8,21 +8,12 @@ import { fonts, palette } from "@/features/onboarding/theme";
 import { AnonAvatar } from "./AnonAvatar";
 import { DecisionButtons } from "./DecisionButtons";
 import { FitBadge } from "./FitBadge";
-import { ago, fitText, hasFit, isNew, sharedCount, topShared } from "./match-format";
+import { ago, fitText, hasFit, initials, isNew, sharedCount, topShared } from "./match-format";
 import { ReasonGroups } from "./ReasonGroups";
 
 function useOpen(match: Match) {
   const router = useRouter();
   return () => router.push({ pathname: "/match/[id]", params: { id: match.id } });
-}
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
 }
 
 function fitLine(match: Match): string {
