@@ -5,8 +5,8 @@ import { useSyncExternalStore } from "react";
 //   meetings/<id>/meeting.json    the record below (chunks with their transcribed text)
 //   meetings/<id>/audio/*.m4a     recorded chunks, deleted once transcribed (temporary)
 //   meetings/<id>/transcript.txt  the full transcript, written when every chunk is done (permanent)
-// They are kept out of the Relate store on purpose: "Import again" deletes nodes not linked to the
-// person, and the sync pushes every node. Linking meetings into the graph comes with the keywords step.
+// The transcript and audio stay in these files. Once the topics are known, meeting-graph.ts adds the
+// meeting's metadata and topics to the Relate graph (a Meeting node, Interests) and pushes it to Big Brain.
 
 export type ChunkStatus = "pending" | "transcribing" | "done" | "failed";
 export type MeetingChunk = {
@@ -25,6 +25,9 @@ export type MeetingTopic = { name: string; rank: number; frequency: number; dept
 // Extracted once, after the meeting has stopped and its transcript is complete.
 export type TopicsStatus = "pending" | "extracting" | "done" | "failed";
 
+// After the topics: the meeting is saved into the phone's graph and pushed to Big Brain.
+export type PublishStatus = "pending" | "publishing" | "done" | "failed";
+
 // ready: created, not recorded yet · recording · transcribing: recording stopped, chunks outstanding · done: transcript saved
 export type MeetingStatus = "ready" | "recording" | "transcribing" | "done";
 export type Meeting = {
@@ -40,6 +43,11 @@ export type Meeting = {
   topicsStatus?: TopicsStatus;
   topicsAttempts?: number;
   topicsError?: string;
+  // The Meeting node's id in the graph: "<personId>:meeting:<id>".
+  graphId?: string;
+  publishStatus?: PublishStatus;
+  publishError?: string;
+  publishedAt?: string;
 };
 
 const ROOT = new Directory(Paths.document, "meetings");

@@ -8,6 +8,7 @@ import {
   updateMeeting,
   type Meeting,
 } from "./meeting-store";
+import { publishMeeting } from "./meeting-graph";
 import { extractMeetingTopics } from "./topics";
 import { transcribeAudio } from "./transcribe";
 
@@ -92,8 +93,9 @@ export function retryFailedChunks(id: string) {
 export function resumeTranscriptions() {
   for (const meeting of listMeetings()) {
     if (meeting.status === "done") {
-      // Topics not extracted yet (or the app closed while extracting): try again.
+      // Topics not extracted yet, or not yet in the graph and Big Brain (the app closed, or it failed): try again.
       if (meeting.topicsStatus !== "done") extractMeetingTopics(meeting.id);
+      else if (meeting.publishStatus !== "done") publishMeeting(meeting.id);
       continue;
     }
     if (meeting.status === "ready") continue;

@@ -33,6 +33,7 @@ export async function saveProfile(p: Profile, extras: ProfileExtras = NO_EXTRAS,
     ...otherPeopleStatements(p),
     ...profileStatements(p),
     ...extraStatements(p, extras),
+    ...meetingInterestStatements(p),
     ...owner,
     unlinkedNodesStatement(),
   ]);
@@ -50,6 +51,19 @@ function otherPeopleStatements(p: Profile): Statement[] {
 // AppDevice is the phone's own id, not part of the profile, so it stays.
 function unlinkedNodesStatement(): Statement {
   return { cypher: "MATCH (n) WHERE NOT n:AppDevice AND NOT n:Person AND NOT (n)--() DELETE n" };
+}
+
+// A re-import replaces the profile, not the meetings: their ORGANISED/ATTENDED links are kept (see
+// profileStatements), and the interests discussed in them are linked to the person again.
+function meetingInterestStatements(p: Profile): Statement[] {
+  if (!p.id) return [];
+  return [
+    {
+      cypher: `MATCH (p:Person {id: $id})-[:ORGANISED|ATTENDED]->(:Meeting)-[:DISCUSSED]->(i:Interest)
+               MERGE (p)-[:INTERESTED_IN]->(i)`,
+      parameters: { id: p.id },
+    },
+  ];
 }
 
 function extraStatements(p: Profile, extras: ProfileExtras): Statement[] {
@@ -79,9 +93,12 @@ export function profileStatements(p: Profile): Statement[] {
         email: p.email, linkedinUrl: p.linkedinUrl, otherContacts: p.otherContacts,
       },
     },
-    // A re-run replaces this person's profile; shared nodes stay.
+    // A re-run replaces this person's profile; shared nodes and their meetings stay.
     { cypher: "MATCH (:Person {id: $id})-[:HELD|STUDIED]->(x) DETACH DELETE x", parameters: { id } },
-    { cypher: "MATCH (:Person {id: $id})-[r]->() DELETE r", parameters: { id } },
+    {
+      cypher: "MATCH (:Person {id: $id})-[r]->() WHERE NOT type(r) IN ['ORGANISED', 'ATTENDED'] DELETE r",
+      parameters: { id },
+    },
     // WORKED_AT is a shortcut derived from the roles: one per company, with the overall period below.
     {
       cypher: `MATCH (p:Person {id: $id})

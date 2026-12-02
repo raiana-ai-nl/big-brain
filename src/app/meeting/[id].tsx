@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 
 import { useMeeting, type Meeting, type MeetingChunk } from "@/features/meeting/meeting-store";
+import { retryPublishMeeting } from "@/features/meeting/meeting-graph";
 import { retryMeetingTopics } from "@/features/meeting/topics";
 import { retryFailedChunks } from "@/features/meeting/transcription-queue";
 import { useMeetingRecorder } from "@/features/meeting/useMeetingRecorder";
@@ -57,6 +58,28 @@ function Topics({ meeting }: { meeting: Meeting }) {
         </View>
       ))}
     </View>
+  );
+}
+
+// After the topics: the meeting and its topics are added to the graph and pushed to Big Brain.
+function Published({ meeting }: { meeting: Meeting }) {
+  if (meeting.topicsStatus !== "done" || !meeting.publishStatus) return null;
+  if (meeting.publishStatus === "failed") {
+    return (
+      <View style={styles.topicsNote}>
+        <Text style={[styles.note, styles.failed]}>Could not add the meeting to Big Brain: {meeting.publishError}</Text>
+        <Pressable onPress={() => retryPublishMeeting(meeting.id)} style={styles.button} accessibilityRole="button">
+          <Text style={styles.buttonText}>Sync again</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <Text style={styles.note}>
+      {meeting.publishStatus === "done"
+        ? "Topics added to your interests and synced with Big Brain."
+        : "Adding the meeting to your graph and Big Brain…"}
+    </Text>
   );
 }
 
@@ -169,6 +192,7 @@ export default function MeetingScreen() {
       )}
 
       <Topics meeting={meeting} />
+      <Published meeting={meeting} />
 
       <ScrollView
         ref={scroll}
