@@ -27,3 +27,19 @@ export async function bigBrain<T>(method: "GET" | "POST", path: string, body?: o
   if (!response.ok) throw new Error(`${response.status} ${json.code ?? ""}: ${json.message ?? "request failed"}`);
   return json;
 }
+
+const READY_PATH = "/ready";
+
+// True when the Big Brain answers its open readiness probe in time. Needs no sign-in and sends no data.
+export async function isBigBrainReachable(timeoutMs: number): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`${BASE_URL}${READY_PATH}`, { signal: controller.signal });
+    return response.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}

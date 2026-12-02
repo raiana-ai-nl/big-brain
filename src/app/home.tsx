@@ -5,6 +5,8 @@ import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { loadDashboardGraph, type DashboardGraph, type NodeKind } from "@/features/dashboard/load-graph";
 import { KIND_COLORS, ProfileGraph } from "@/features/dashboard/ProfileGraph";
 import { JoinFlow } from "@/features/join/JoinFlow";
+import { OfflineScreen } from "@/features/join/OfflineScreen";
+import { useBigBrainStatus, type BigBrainStatus } from "@/features/join/useBigBrainStatus";
 import { fonts, palette } from "@/features/onboarding/theme";
 import { useOnboardingFonts } from "@/features/onboarding/useOnboardingFonts";
 import { useAuthSession } from "@/lib/useAuthSession";
@@ -28,6 +30,23 @@ const ANON_ID_LENGTH = 6;
 const anonIdOf = (uid: string) => `u_${uid.slice(0, ANON_ID_LENGTH).toLowerCase()}`;
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+type Screen = "dashboard" | "joining" | "offline";
+
+const STATUS_TEXT: Record<BigBrainStatus, string> = {
+  checking: "Looking for the Big Brain…",
+  online: "Big Brain online",
+  offline: "Big Brain offline · join the event Wi-Fi",
+};
+
+function StatusLine({ status }: { status: BigBrainStatus }) {
+  return (
+    <View style={styles.status} accessibilityLiveRegion="polite">
+      <View style={[styles.statusDot, status === "online" && styles.statusDotOnline]} />
+      <Text style={styles.statusText}>{STATUS_TEXT[status]}</Text>
+    </View>
+  );
+}
+
 export default function Home() {
   const fontsLoaded = useOnboardingFonts();
   const { user, isLoading } = useAuthSession();
@@ -35,7 +54,9 @@ export default function Home() {
   const [graph, setGraph] = useState<DashboardGraph | null | undefined>(undefined);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [joined, setJoined] = useState(false);
-  const [joining, setJoining] = useState(false);
+  const [view, setView] = useState<Screen>("dashboard");
+  const [checking, setChecking] = useState(false);
+  const { status, checkNow } = useBigBrainStatus();
 
   // Reload whenever the screen comes back into view, e.g. after creating the graph.
   useFocusEffect(
@@ -51,8 +72,15 @@ export default function Home() {
   );
 
   const closeJoin = (synced: boolean) => {
-    setJoining(false);
+    setView("dashboard");
     if (synced) setJoined(true);
+  };
+
+  const startJoin = async () => {
+    setChecking(true);
+    const reachable = await checkNow();
+    setChecking(false);
+    setView(reachable ? "joining" : "offline");
   };
 
   if (isLoading || !fontsLoaded || graph === undefined) return <View style={styles.screen} />;
@@ -61,11 +89,20 @@ export default function Home() {
   // No graph on this phone yet: the onboarding builds it first.
   if (!graph) return <Redirect href={BUILD_GRAPH_ROUTE} />;
 
-  if (joining) {
+  if (view === "joining") {
     return (
       <View style={styles.screen}>
         <Stack.Screen options={{ headerShown: false }} />
         <JoinFlow graph={graph} anonId={anonIdOf(user.uid)} onClose={closeJoin} />
+      </View>
+    );
+  }
+
+  if (view === "offline") {
+    return (
+      <View style={styles.screen}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <OfflineScreen retrying={checking} onRetry={startJoin} onDashboard={() => setView("dashboard")} />
       </View>
     );
   }
@@ -96,8 +133,9 @@ export default function Home() {
       </View>
 
       <View style={styles.actions}>
-        <Pressable onPress={() => setJoining(true)} style={[styles.button, styles.primary]} accessibilityRole="button">
-          <Text style={[styles.buttonText, styles.primaryText]}>{joined ? "Sync again" : "Join Big Brain"}</Text>
+        <StatusLine status={status} />
+        <Pressable onPress={startJoin} disabled={checking} style={[styles.button, styles.primary]} accessibilityRole="button">
+          <Text style={[styles.buttonText, styles.primaryText]}>{checking ? "Checking…" : joined ? "Sync again" : "Join Big Brain"}</Text>
         </Pressable>
       </View>
     </View>
@@ -117,4 +155,8 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: fonts.bodyMedium, fontSize: 14, color: palette.ink },
   primary: { backgroundColor: palette.ink, borderColor: palette.ink },
   primaryText: { color: palette.surface },
+  status: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  statusDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.muted },
+  statusDotOnline: { backgroundColor: palette.accent },
+  statusText: { fontFamily: fonts.body, fontSize: 13, color: palette.muted },
 });
