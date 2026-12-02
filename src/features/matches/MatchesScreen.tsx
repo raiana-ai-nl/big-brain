@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { CURRENT_EVENT } from "@/features/home/events";
@@ -47,12 +47,16 @@ export function MatchesScreen() {
   const insets = useSafeAreaInsets();
   const bottomSpace = useTabBarSpace();
   const [pane, setPane] = useState<Pane>("review");
-  const { toReview, accepted, waiting, passed, loading, failed, decide } = useMatches();
+  const { toReview, accepted, waiting, passed, loading, failed, refreshing, refresh, decide } = useMatches();
   const counts: Record<Pane, number> = { review: toReview.length, accepted: accepted.length + waiting.length, passed: passed.length };
   const offline = failed && toReview.length + accepted.length + waiting.length + passed.length === 0;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: bottomSpace }}>
+    <ScrollView
+      style={styles.screen}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={palette.muted} progressViewOffset={insets.top} />}
+      contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: bottomSpace }}
+    >
       <View style={styles.pad}>
         <Text style={styles.title}>Matches</Text>
         <Text style={styles.sum}>{`newest first · ${CURRENT_EVENT.name}`}</Text>

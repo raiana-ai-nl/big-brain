@@ -1,7 +1,7 @@
 import { BlurView } from "expo-blur";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { DashboardGraph } from "@/features/dashboard/load-graph";
@@ -70,14 +70,16 @@ export function HomeScreen({ graph }: { graph: DashboardGraph }) {
   const insets = useSafeAreaInsets();
   const bottomSpace = useTabBarSpace();
   const router = useRouter();
-  const { status } = useBigBrainStatus();
-  const { toReview, accepted, loading, failed, decide } = useMatches();
+  const { status, checkNow } = useBigBrainStatus();
+  const { toReview, accepted, loading, failed, refreshing, refresh, decide } = useMatches();
   const now = new Date();
+  const pullToRefresh = () => void Promise.all([refresh(), checkNow()]);
 
   return (
     <View style={styles.screen}>
       <ScrollView
         style={styles.screen}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={pullToRefresh} tintColor={palette.muted} progressViewOffset={insets.top} />}
         contentContainerStyle={{
           paddingTop: insets.top + 4,
           paddingBottom: bottomSpace,
