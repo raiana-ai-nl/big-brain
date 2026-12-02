@@ -9,7 +9,7 @@ npm install
 npm start
 ```
 
-Scan the QR code with Expo Go, or press `i` for the iOS simulator, `a` for the Android emulator, `w` for web.
+Scan the QR code with Expo Go, or press `i` for the iOS simulator, `a` for the Android emulator.
 
 ## Scripts
 
@@ -18,7 +18,6 @@ Scan the QR code with Expo Go, or press `i` for the iOS simulator, `a` for the A
 | `npm start` | Start the Expo dev server |
 | `npm run ios` | Open on the iOS simulator |
 | `npm run android` | Open on the Android emulator |
-| `npm run web` | Open in the browser |
 | `npm run lint` | Lint with ESLint |
 
 ## Structure
