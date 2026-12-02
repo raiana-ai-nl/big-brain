@@ -26,6 +26,24 @@ function fan(centreX: number, centreY: number, colors: string[], towardsRight: b
   });
 }
 
+// A mix of kinds from your own graph, so your side shows companies, schools, skills and topics, not just the first few nodes.
+function mixedColors(graph: DashboardGraph, count: number): string[] {
+  const byKind = new Map<string, string[]>();
+  graph.nodes.slice(1).forEach((node) => {
+    const list = byKind.get(node.kind) ?? [];
+    list.push(KIND_COLORS[node.kind]);
+    byKind.set(node.kind, list);
+  });
+  const lists = [...byKind.values()];
+  const mixed: string[] = [];
+  for (let round = 0; mixed.length < count && lists.some((list) => list.length > round); round++) {
+    lists.forEach((list) => {
+      if (round < list.length && mixed.length < count) mixed.push(list[round]);
+    });
+  }
+  return mixed;
+}
+
 function sharedColors(match: Match): string[] {
   return [
     ...match.sharedSkills.map(() => palette.skill),
@@ -49,7 +67,7 @@ export function SharedGraph({ match, mine }: { match: Match; mine: DashboardGrap
     const top = 30;
     const step = shared.length > 1 ? (HEIGHT - 2 * top) / (shared.length - 1) : 0;
     const sharedPoints = shared.map((color, i) => ({ x: middle, y: shared.length > 1 ? top + i * step : HEIGHT / 2, color }));
-    const myColors = mine.nodes.slice(1, 1 + SIDE_NODES).map((node) => KIND_COLORS[node.kind]);
+    const myColors = mixedColors(mine, SIDE_NODES);
     const theirColors = revealed
       ? [...(match.person?.skills ?? []).map(() => palette.skill), ...(match.person?.interests ?? []).map(() => palette.interest)].slice(0, SIDE_NODES)
       : Array.from({ length: HIDDEN_NODES }, () => HIDDEN_COLOR);

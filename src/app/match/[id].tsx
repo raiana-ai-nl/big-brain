@@ -38,7 +38,7 @@ function Header({ match }: { match: Match }) {
             {hasFit(match) && <Text style={styles.bigPct}>%</Text>}
           </Text>
         )}
-        <Text style={styles.sub}>{`${revealed && hasFit(match) ? `${fitText(match)}% fit · ` : hasFit(match) ? "fit · " : ""}${sharedCount(match)} things in common`}</Text>
+        <Text style={styles.sub}>{`${revealed && hasFit(match) ? `${fitText(match)}% fit · ` : hasFit(match) ? "fit · " : ""}${sharedCount(match)} ${sharedCount(match) === 1 ? "thing" : "things"} in common`}</Text>
       </View>
       <AnonAvatar id={match.id} />
     </View>
