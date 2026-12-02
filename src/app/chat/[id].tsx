@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChatHeader } from "@/features/chat/ChatHeader";
 import { Composer } from "@/features/chat/Composer";
 import { MessageList } from "@/features/chat/MessageList";
-import { CURRENT_EVENT } from "@/features/home/events";
 import { useOwnGraph } from "@/features/home/useOwnGraph";
 import { GrowingGraph } from "@/features/matches/GrowingGraph";
 import { initials } from "@/features/matches/match-format";
@@ -16,10 +15,10 @@ import { fonts, palette } from "@/features/onboarding/theme";
 
 const MATCHES_ROUTE = "/matches";
 
-function ChatStart({ firstName }: { firstName: string }) {
+function ChatStart({ firstName, eventName }: { firstName: string; eventName?: string }) {
   return (
     <View style={styles.start}>
-      <Text style={styles.startKicker}>{`it's a match · ${CURRENT_EVENT.name}`}</Text>
+      <Text style={styles.startKicker}>{eventName ? `it's a match · ${eventName}` : "it's a match"}</Text>
       <Text style={styles.startText}>{`You and ${firstName} both said yes. Say hello and pick a place to meet.`}</Text>
     </View>
   );
@@ -61,7 +60,7 @@ export default function ChatScreen() {
           keyboardDismissMode="interactive"
           onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
         >
-          {accepted ? <ChatStart firstName={firstName} /> : <Text style={styles.note}>You can chat once you both said yes.</Text>}
+          {accepted ? <ChatStart firstName={firstName} eventName={match.event?.name} /> : <Text style={styles.note}>You can chat once you both said yes.</Text>}
           <MessageList messages={messages} myInitials={initials(mine?.nodes[0]?.title ?? "You")} theirInitials={initials(name)} />
           {chatError && <Text style={styles.error}>{chatError}</Text>}
         </ScrollView>

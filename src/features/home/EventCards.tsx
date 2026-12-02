@@ -5,7 +5,7 @@ import type { BigBrainStatus } from "@/features/join/useBigBrainStatus";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 import { EventCover } from "./EventCover";
-import { EVENTS, type BigBrainEvent } from "./events";
+import type { BigBrainEvent } from "./events";
 import { Icon } from "./icons";
 
 const CARD_WIDTH = 236;
@@ -74,10 +74,10 @@ function EventCard({ event, status }: { event: BigBrainEvent; status: BigBrainSt
 }
 
 // "Your events": tall swipeable cards with the event's cover, its date, your code and the Big Brain status.
-export function EventCards({ status }: { status: BigBrainStatus }) {
+export function EventCards({ events, status }: { events: BigBrainEvent[]; status: BigBrainStatus }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} snapToInterval={CARD_WIDTH + 14} decelerationRate="fast">
-      {EVENTS.map((event) => (
+      {events.map((event) => (
         <EventCard key={event.id} event={event} status={status} />
       ))}
     </ScrollView>
