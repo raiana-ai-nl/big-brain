@@ -20,6 +20,11 @@ export type MeetingChunk = {
   error?: string;
 };
 
+// A subject of conversation, ranked by Big Brain (gpt-6-luna): depth of discussion first, then frequency.
+export type MeetingTopic = { name: string; rank: number; frequency: number; depth: number };
+// Extracted once, after the meeting has stopped and its transcript is complete.
+export type TopicsStatus = "pending" | "extracting" | "done" | "failed";
+
 // ready: created, not recorded yet · recording · transcribing: recording stopped, chunks outstanding · done: transcript saved
 export type MeetingStatus = "ready" | "recording" | "transcribing" | "done";
 export type Meeting = {
@@ -31,6 +36,10 @@ export type Meeting = {
   status: MeetingStatus;
   chunks: MeetingChunk[];
   languages?: string[];
+  topics?: MeetingTopic[];
+  topicsStatus?: TopicsStatus;
+  topicsAttempts?: number;
+  topicsError?: string;
 };
 
 const ROOT = new Directory(Paths.document, "meetings");

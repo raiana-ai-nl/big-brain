@@ -17,7 +17,9 @@ const minutes = (m: Meeting) => {
   return ms > 0 ? ` · ${Math.max(1, Math.round(ms / 60_000))} min` : "";
 };
 
+// The top topics when they are known, otherwise the start of the transcript.
 const preview = (m: Meeting) =>
+  (m.topics?.length ? m.topics.slice(0, 3).map((t) => t.name).join(" · ") : null) ??
   [...m.chunks]
     .sort((a, b) => a.index - b.index)
     .map((c) => c.text)

@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 
 import { useMeeting, type Meeting, type MeetingChunk } from "@/features/meeting/meeting-store";
+import { retryMeetingTopics } from "@/features/meeting/topics";
 import { retryFailedChunks } from "@/features/meeting/transcription-queue";
 import { useMeetingRecorder } from "@/features/meeting/useMeetingRecorder";
 import { fonts, palette } from "@/features/onboarding/theme";
@@ -30,6 +31,33 @@ function statusLine(meeting: Meeting, recording: boolean): string {
     case "done":
       return "Transcript saved on this phone.";
   }
+}
+
+// The meeting's subjects of conversation, most important first, once the transcript is complete.
+function Topics({ meeting }: { meeting: Meeting }) {
+  if (meeting.status !== "done" || !meeting.topicsStatus) return null;
+  if (meeting.topicsStatus === "failed") {
+    return (
+      <View style={styles.topicsNote}>
+        <Text style={[styles.note, styles.failed]}>Could not find the topics: {meeting.topicsError}</Text>
+        <Pressable onPress={() => retryMeetingTopics(meeting.id)} style={styles.button} accessibilityRole="button">
+          <Text style={styles.buttonText}>Retry topics</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  if (meeting.topicsStatus !== "done") return <Text style={styles.note}>Finding the topics of conversation…</Text>;
+  const topics = meeting.topics ?? [];
+  if (topics.length === 0) return <Text style={styles.note}>No topics found in this conversation.</Text>;
+  return (
+    <View style={styles.pills} accessibilityLabel={`Topics: ${topics.map((t) => t.name).join(", ")}`}>
+      {topics.map((topic) => (
+        <View key={topic.name} style={styles.pill}>
+          <Text style={styles.pillText}>{topic.name}</Text>
+        </View>
+      ))}
+    </View>
+  );
 }
 
 function ChunkText({ chunk }: { chunk: MeetingChunk }) {
@@ -140,6 +168,8 @@ export default function MeetingScreen() {
         </Pressable>
       )}
 
+      <Topics meeting={meeting} />
+
       <ScrollView
         ref={scroll}
         style={styles.transcript}
@@ -185,6 +215,10 @@ const styles = StyleSheet.create({
   at: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted },
   muted: { color: palette.muted },
   failed: { color: RECORDING_RED },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  pill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: palette.interestSoft },
+  pillText: { fontFamily: fonts.bodyMedium, fontSize: 13, color: palette.interest },
+  topicsNote: { gap: 8 },
   button: { alignItems: "center", borderWidth: 1, borderColor: palette.line, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
   buttonText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.ink },
   primary: { backgroundColor: palette.ink, borderColor: palette.ink },

@@ -8,6 +8,7 @@ import {
   updateMeeting,
   type Meeting,
 } from "./meeting-store";
+import { extractMeetingTopics } from "./topics";
 import { transcribeAudio } from "./transcribe";
 
 const MAX_ATTEMPTS = 3;
@@ -61,7 +62,8 @@ function previousText(meeting: Meeting, index: number): string | undefined {
   return before?.text ? before.text.slice(-PROMPT_CHARS) : undefined;
 }
 
-// Once recording has stopped and every chunk has its text, the transcript is written and the audio folder removed.
+// Once recording has stopped and every chunk has its text, the transcript is written, the audio
+// folder removed, and the topics are extracted from the whole conversation.
 function finishIfComplete(meeting: Meeting) {
   if (meeting.status !== "transcribing" || meeting.chunks.some((c) => c.status !== "done")) return;
   const text = [...meeting.chunks]
@@ -70,9 +72,10 @@ function finishIfComplete(meeting: Meeting) {
     .filter(Boolean)
     .join("\n\n");
   transcriptFile(meeting.id).writeSync(text);
-  updateMeeting(meeting.id, (m) => ({ ...m, status: "done" }));
+  updateMeeting(meeting.id, (m) => ({ ...m, status: "done", topicsStatus: "pending" }));
   const audio = audioDir(meeting.id);
   if (audio.exists) audio.delete();
+  extractMeetingTopics(meeting.id);
 }
 
 // Gives failed chunks a fresh set of attempts.
@@ -88,7 +91,12 @@ export function retryFailedChunks(id: string) {
 // was cut off (its unfinished last chunk is lost); chunks caught mid-request go back in the queue.
 export function resumeTranscriptions() {
   for (const meeting of listMeetings()) {
-    if (meeting.status === "done" || meeting.status === "ready") continue;
+    if (meeting.status === "done") {
+      // Topics not extracted yet (or the app closed while extracting): try again.
+      if (meeting.topicsStatus !== "done") extractMeetingTopics(meeting.id);
+      continue;
+    }
+    if (meeting.status === "ready") continue;
     updateMeeting(meeting.id, (m) => ({
       ...m,
       status: "transcribing",
