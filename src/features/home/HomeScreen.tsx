@@ -1,3 +1,4 @@
+import { BlurView } from "expo-blur";
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -22,7 +23,11 @@ const MEETINGS_ROUTE = "/meetings";
 const ME_ROUTE = "/me";
 const MORNING_ENDS = 12;
 const AFTERNOON_ENDS = 18;
-const HEADER_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
+const HEADER_DATE = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
 
 function greeting(now: Date): string {
   const hour = now.getHours();
@@ -34,7 +39,17 @@ function firstName(graph: DashboardGraph): string {
   return graph.nodes[0]?.title.trim().split(/\s+/)[0] ?? "there";
 }
 
-function Section({ title, link, onLink, children }: { title: string; link?: string; onLink?: () => void; children: ReactNode }) {
+function Section({
+  title,
+  link,
+  onLink,
+  children,
+}: {
+  title: string;
+  link?: string;
+  onLink?: () => void;
+  children: ReactNode;
+}) {
   return (
     <View style={styles.section}>
       <View style={styles.sectionHead}>
@@ -60,52 +75,126 @@ export function HomeScreen({ graph }: { graph: DashboardGraph }) {
   const now = new Date();
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingTop: insets.top + 4, paddingBottom: bottomSpace }}>
-      <View style={styles.pad}>
-        <View style={styles.topRow}>
-          <Text style={styles.date}>{`${HEADER_DATE.format(now).toLowerCase()} · ${CURRENT_EVENT.city.toLowerCase()}`}</Text>
-          <Pressable style={styles.code} onPress={() => router.push(MY_CODE_ROUTE)} accessibilityRole="button">
-            <Icon name="qr" size={16} />
-            <Text style={styles.codeText}>My code</Text>
-          </Pressable>
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={{
+          paddingTop: insets.top + 4,
+          paddingBottom: bottomSpace,
+        }}
+      >
+        <View style={styles.pad}>
+          <View style={styles.topRow}>
+            <Text
+              style={styles.date}
+            >{`${HEADER_DATE.format(now).toLowerCase()} · ${CURRENT_EVENT.city.toLowerCase()}`}</Text>
+            <Pressable
+              style={styles.code}
+              onPress={() => router.push(MY_CODE_ROUTE)}
+              accessibilityRole="button"
+            >
+              <Icon name="qr" size={16} />
+              <Text style={styles.codeText}>My code</Text>
+            </Pressable>
+          </View>
+          <Text style={styles.hello}>
+            {greeting(now)}
+            {"\n"}
+            <Text style={styles.helloName}>{`${firstName(graph)}.`}</Text>
+          </Text>
         </View>
-        <Text style={styles.hello}>
-          {greeting(now)}
-          {"\n"}
-          <Text style={styles.helloName}>{`${firstName(graph)}.`}</Text>
-        </Text>
-      </View>
 
-      <Section title="Your events">
-        <EventCards status={status} />
-      </Section>
+        <Section title="Your events">
+          <EventCards status={status} />
+        </Section>
 
-      <Section title="Matches to review" link="See all matches ›" onLink={() => router.push(MATCHES_ROUTE)}>
-        <MatchCards matches={toReview} loading={loading} failed={failed} onDecide={decide} />
-      </Section>
+        <Section
+          title="Matches to review"
+          link="See all matches ›"
+          onLink={() => router.push(MATCHES_ROUTE)}
+        >
+          <MatchCards
+            matches={toReview}
+            loading={loading}
+            failed={failed}
+            onDecide={decide}
+          />
+        </Section>
 
-      <Section title="Meetings" link="All" onLink={() => router.push(MEETINGS_ROUTE)}>
-        <MeetingList meetings={accepted} />
-      </Section>
+        <Section
+          title="Meetings"
+          link="All"
+          onLink={() => router.push(MEETINGS_ROUTE)}
+        >
+          <MeetingList meetings={accepted} />
+        </Section>
 
-      <Section title="Your graph" link="Open" onLink={() => router.push(ME_ROUTE)}>
-        <GraphStrip graph={graph} onOpen={() => router.push(ME_ROUTE)} />
-      </Section>
-    </ScrollView>
+        <Section
+          title="Your graph"
+          link="Open"
+          onLink={() => router.push(ME_ROUTE)}
+        >
+          <GraphStrip graph={graph} onOpen={() => router.push(ME_ROUTE)} />
+        </Section>
+      </ScrollView>
+      <BlurView
+        intensity={30}
+        tint="light"
+        style={[styles.statusFade, { height: insets.top }]}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.surface },
+  statusFade: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "rgba(251, 251, 253, 0.7)",
+  },
   pad: { paddingHorizontal: 22 },
-  topRow: { height: 40, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  topRow: {
+    height: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   date: { fontFamily: fonts.mono, fontSize: 12, color: palette.muted },
-  code: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: palette.line, borderRadius: 999, paddingVertical: 6, paddingLeft: 8, paddingRight: 10 },
+  code: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: palette.line,
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingLeft: 8,
+    paddingRight: 10,
+  },
   codeText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: palette.ink },
-  hello: { fontFamily: fonts.display, fontSize: 40, lineHeight: 42, letterSpacing: -1, color: palette.ink, marginTop: 4 },
+  hello: {
+    fontFamily: fonts.display,
+    fontSize: 40,
+    lineHeight: 42,
+    letterSpacing: -1,
+    color: palette.ink,
+    marginTop: 4,
+  },
   helloName: { color: palette.muted },
   section: { marginTop: 26, gap: 10 },
-  sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", paddingHorizontal: 22 },
-  sectionTitle: { fontFamily: fonts.bodySemibold, fontSize: 14, color: palette.ink },
+  sectionHead: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    paddingHorizontal: 22,
+  },
+  sectionTitle: {
+    fontFamily: fonts.bodySemibold,
+    fontSize: 14,
+    color: palette.ink,
+  },
   sectionLink: { fontFamily: fonts.body, fontSize: 13, color: palette.muted },
 });

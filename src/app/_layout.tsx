@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
 
 export default function RootLayout() {
-  return <Stack screenOptions={{ title: "Big Brain" }} />;
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

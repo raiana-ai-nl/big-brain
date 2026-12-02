@@ -62,7 +62,7 @@ function MatchCard({ match, index, onDecide }: { match: Match; index: number; on
       <View style={styles.top}>
         <AnonAvatar seed={40 + index} />
         <View style={styles.who}>
-          <Text style={styles.whoTitle}>Someone worth meeting</Text>
+          <Text style={styles.whoTitle} numberOfLines={1}>Worth meeting</Text>
           <Text style={styles.whoWhen}>{age(match.createdAt)}</Text>
         </View>
         <View style={styles.fit}>

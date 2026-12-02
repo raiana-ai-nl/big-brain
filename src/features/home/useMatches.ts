@@ -28,6 +28,11 @@ type MatchesState = {
 
 const POLL_MS = 20000;
 
+// Older servers leave some lists out; treat a missing list as empty.
+function normalise(match: Match): Match {
+  return { ...match, sharedSkills: match.sharedSkills ?? [], sharedLanguages: match.sharedLanguages ?? [], score: match.score ?? match.sharedSkills?.length ?? 0 };
+}
+
 // The signed-in person's matches: the ones still waiting for their decision, and the ones both people accepted.
 export function useMatches(): MatchesState {
   const [matches, setMatches] = useState<Match[]>([]);
@@ -40,7 +45,7 @@ export function useMatches(): MatchesState {
       bigBrain<{ matches: Match[] }>("GET", "/matches")
         .then(({ matches: loaded }) => {
           if (!active) return;
-          setMatches(loaded);
+          setMatches(loaded.map(normalise));
           setFailed(false);
         })
         .catch(() => active && setFailed(true))
@@ -58,7 +63,7 @@ export function useMatches(): MatchesState {
     setMatches((current) => current.map((m) => (m.id === id ? { ...m, myDecision: decision } : m)));
     try {
       const updated = await bigBrain<Match>("POST", `/matches/${encodeURIComponent(id)}/decision`, { accept });
-      setMatches((current) => current.map((m) => (m.id === id ? updated : m)));
+      setMatches((current) => current.map((m) => (m.id === id ? normalise(updated) : m)));
     } catch {
       setMatches((current) => current.map((m) => (m.id === id ? { ...m, myDecision: "PENDING" } : m)));
     }

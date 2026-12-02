@@ -127,7 +127,7 @@ function JoinRun({ graph, anonId, onClose, onRetry }: JoinFlowProps & { onRetry:
             </Text>
             <Text style={styles.anon}>{`Shared as ${anonId}`}</Text>
             <Pressable style={styles.secondary} onPress={() => onClose(true)} accessibilityRole="button">
-              <Text style={styles.secondaryText}>See my graph</Text>
+              <Text style={styles.secondaryText}>Done</Text>
             </Pressable>
           </Animated.View>
         )}

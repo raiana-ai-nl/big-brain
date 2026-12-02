@@ -42,38 +42,43 @@ export function useTabBarSpace(): number {
 export function TabBar(props: ComponentProps<typeof View>) {
   const insets = useSafeAreaInsets();
   return (
-    <View {...props} style={[styles.wrap, { bottom: insets.bottom + BAR_GAP }]}>
-      <BlurView intensity={BLUR} tint="light" style={StyleSheet.absoluteFill} />
-      <View style={styles.frost} pointerEvents="none" />
-      <View style={styles.row}>{props.children}</View>
+    <View {...props} style={[styles.shadow, { bottom: insets.bottom + BAR_GAP }]}>
+      <View style={styles.glass}>
+        <BlurView intensity={BLUR} tint="light" style={StyleSheet.absoluteFill} />
+        <View style={styles.frost} pointerEvents="none" />
+        <View style={styles.row}>{props.children}</View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
+  shadow: {
     position: "absolute",
     left: 14,
     right: 14,
     height: TAB_BAR_HEIGHT,
     borderRadius: TAB_BAR_HEIGHT / 2,
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(255, 255, 255, 0.9)",
+    backgroundColor: "rgba(251, 251, 253, 0.6)",
     shadowColor: palette.ink,
-    shadowOpacity: 0.18,
-    shadowRadius: 16,
+    shadowOpacity: 0.16,
+    shadowRadius: 18,
     shadowOffset: { width: 0, height: 10 },
   },
-  frost: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(251, 251, 253, 0.55)" },
+  glass: {
+    flex: 1,
+    borderRadius: TAB_BAR_HEIGHT / 2,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: palette.line,
+  },
+  frost: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(251, 251, 253, 0.45)", borderTopWidth: 1, borderTopColor: "rgba(255, 255, 255, 0.95)", borderRadius: TAB_BAR_HEIGHT / 2 },
   row: { flex: 1, flexDirection: "row", padding: 4 },
   tab: { flex: 1, borderRadius: 24, alignItems: "center", justifyContent: "center", gap: 1 },
   tabOn: {
-    backgroundColor: "rgba(255, 255, 255, 0.85)",
-    shadowColor: palette.ink,
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
+    backgroundColor: "#ffffff",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: palette.line,
   },
   label: { fontFamily: fonts.bodySemibold, fontSize: 10 },
 });
