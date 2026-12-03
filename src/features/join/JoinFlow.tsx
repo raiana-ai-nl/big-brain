@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
-import { joinBigBrain } from "@/features/big-brain/device";
-import { syncGraph } from "@/features/big-brain/sync";
+import { joinBigBrain } from "@/features/braive/device";
+import { syncGraph } from "@/features/braive/sync";
 import type { DashboardGraph } from "@/features/dashboard/load-graph";
 import { cue } from "@/features/onboarding/story-clock";
 import { fonts, palette } from "@/features/onboarding/theme";

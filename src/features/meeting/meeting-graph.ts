@@ -1,5 +1,5 @@
-import { joinBigBrain } from "@/features/big-brain/device";
-import { syncGraph } from "@/features/big-brain/sync";
+import { joinBigBrain } from "@/features/braive/device";
+import { syncGraph } from "@/features/braive/sync";
 import { ownPerson } from "@/linkedin/own-graph";
 import { nameKey } from "@/linkedin/profile-graph";
 
