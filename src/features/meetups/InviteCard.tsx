@@ -8,6 +8,7 @@ import { Chip } from "@/features/matches/ReasonGroups";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 import { setMeetupDecision } from "./meetup-decisions";
+import { isExampleMeetup } from "./meetup-examples";
 import { goingCount, slot, startsIn, tableName } from "./meetup-format";
 import { TableArt } from "./TableArt";
 
@@ -43,7 +44,7 @@ export function InviteCard({ meetup }: { meetup: Meetup }) {
         <View style={styles.who}>
           <View style={styles.titleRow}>
             <Text style={styles.title}>{tableName(meetup)}</Text>
-            <Text style={styles.new}>new</Text>
+            <Text style={[styles.new, isExampleMeetup(meetup) && styles.example]}>{isExampleMeetup(meetup) ? "example" : "new"}</Text>
           </View>
           <Text style={styles.when}>{`${slot(meetup)} · ${meetup.room} · ${startsIn(meetup)}`}</Text>
         </View>
@@ -114,6 +115,7 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   title: { fontFamily: fonts.bodySemibold, fontSize: 14, color: palette.ink },
   new: { fontFamily: fonts.mono, fontSize: 10, color: palette.surface, backgroundColor: palette.person, borderRadius: 999, overflow: "hidden", paddingHorizontal: 7, paddingVertical: 1 },
+  example: { backgroundColor: "#d98a2b" },
   when: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted, marginTop: 2 },
   going: { alignItems: "flex-end" },
   goingNumber: { fontFamily: fonts.display, fontSize: 24, lineHeight: 26, color: palette.ink },

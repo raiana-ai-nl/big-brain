@@ -81,3 +81,21 @@ export async function isBigBrainReachable(timeoutMs: number): Promise<boolean> {
     clearTimeout(timer);
   }
 }
+
+const PUBLIC_TIMEOUT_MS = 8000;
+
+// GETs one of Big Brain's open endpoints (no sign-in, aggregate data only), such as the live event status.
+export async function bigBrainPublic<T>(path: string): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PUBLIC_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${BASE_URL}${path}`, { signal: controller.signal });
+    if (!response.ok) throw new Error(`${response.status}: Big Brain did not answer ${path}`);
+    return (await response.json()) as T;
+  } catch (error) {
+    if (error instanceof Error && /^\d{3}:/.test(error.message)) throw error;
+    throw new Error(UNREACHABLE);
+  } finally {
+    clearTimeout(timer);
+  }
+}
