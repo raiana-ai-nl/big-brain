@@ -8,6 +8,7 @@ import type { Match } from "@/features/home/useMatches";
 import { useOwnGraph } from "@/features/home/useOwnGraph";
 import { AnonAvatar } from "@/features/matches/AnonAvatar";
 import { DecisionButtons } from "@/features/matches/DecisionButtons";
+import { MeetScreen } from "@/features/met/MeetScreen";
 import { MatchDetailSkeleton } from "@/features/matches/MatchSkeletons";
 import { fitText, hasFit, sharedCount, whenAndWhere } from "@/features/matches/match-format";
 import { ReasonGroups } from "@/features/matches/ReasonGroups";
@@ -16,7 +17,8 @@ import { useMatch } from "@/features/matches/useMatch";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 const MATCHES_ROUTE = "/matches";
-const ME_ROUTE = "/me";
+
+const firstNameOf = (match: Match) => match.person?.name?.trim().split(/\s+/)[0] ?? "them";
 
 function outcome(match: Match, chatStarted: boolean): string | null {
   const next = chatStarted ? "Your chat is open, so agree there where to meet." : "Start a chat to pick a place to meet.";
@@ -96,10 +98,11 @@ export default function MatchDetail() {
               (match.met ? (
                 <Text style={styles.result}>You two met in person, and swapped your graphs.</Text>
               ) : (
-                <Pressable onPress={() => router.push(ME_ROUTE)} style={styles.meet} accessibilityRole="button">
+                <View style={styles.meet}>
                   <Text style={styles.meetTitle}>Together now?</Text>
-                  <Text style={styles.meetBody}>Open your code on the Me page and let them scan it. Your phones then swap your graphs directly.</Text>
-                </Pressable>
+                  <Text style={styles.meetBody}>{`Let ${firstNameOf(match)} scan your code, or scan theirs. Your phones swap your graphs directly.`}</Text>
+                  <MeetScreen compact />
+                </View>
               ))}
           </View>
         )}
@@ -143,7 +146,7 @@ const styles = StyleSheet.create({
   result: { backgroundColor: palette.accentSoft, borderRadius: 16, padding: 14, fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: palette.ink },
   chat: { height: 50, borderRadius: 14, backgroundColor: palette.person, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   chatText: { fontFamily: fonts.bodySemibold, fontSize: 15, color: palette.surface },
-  meet: { gap: 4, borderWidth: 1, borderColor: palette.line, borderRadius: 16, padding: 14 },
+  meet: { gap: 10, borderWidth: 1, borderColor: palette.line, borderRadius: 16, padding: 14 },
   meetTitle: { fontFamily: fonts.bodySemibold, fontSize: 14, color: palette.ink },
   meetBody: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 20, color: palette.muted },
   actions: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 22, paddingTop: 12, backgroundColor: "rgba(251, 251, 253, 0.94)", borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.line },

@@ -9,6 +9,9 @@ import type { Met } from "./exchange";
 import { codeLink, readCode, spaced } from "./meet-code";
 import { useMeetExchange, type MeetState } from "./useMeetExchange";
 
+const QR_SIZE = 200;
+const COMPACT_QR_SIZE = 168;
+
 const PROGRESS: Partial<Record<MeetState["phase"], string>> = {
   connecting: "Found the other phone. Connecting…",
   exchanging: "Swapping your graphs…",
@@ -24,7 +27,8 @@ function doneText(met: Met): string {
 // "My code": this person's QR code for someone they meet, and a scanner for the other person's code.
 // When one scans the other's code, the two phones swap their graphs directly and tell Big Brain they met.
 // `scannedCode`: a code that opened the app from the phone's own camera.
-export function MeetScreen({ scannedCode }: { scannedCode?: string }) {
+// `compact`: a smaller code without the long explanation, for showing it inside another page.
+export function MeetScreen({ scannedCode, compact = false }: { scannedCode?: string; compact?: boolean }) {
   const { phase, myCode, met, error, show, join } = useMeetExchange();
   const [scanning, setScanning] = useState(false);
   const [typed, setTyped] = useState("");
@@ -111,16 +115,18 @@ export function MeetScreen({ scannedCode }: { scannedCode?: string }) {
         <>
           <View style={styles.card}>
             <View style={styles.qr}>
-              <QRCode value={codeLink(myCode)} size={200} color={palette.ink} backgroundColor="#ffffff" ecl="M" />
+              <QRCode value={codeLink(myCode)} size={compact ? COMPACT_QR_SIZE : QR_SIZE} color={palette.ink} backgroundColor="#ffffff" ecl="M" />
             </View>
             <Text style={styles.code} accessibilityLabel={`Your code: ${myCode.split("").join(" ")}`}>
               {spaced(myCode)}
             </Text>
           </View>
-          <Text style={styles.note}>
-            When you meet someone, let them scan this. Your phones then swap your graphs directly, without Big Brain in between. The code is
-            new every time you open this page.
-          </Text>
+          {!compact && (
+            <Text style={styles.note}>
+              When you meet someone, let them scan this. Your phones then swap your graphs directly, without Big Brain in between. The code is
+              new every time you open this page.
+            </Text>
+          )}
           <Pressable onPress={() => setScanning(true)} style={styles.primary} accessibilityRole="button">
             <Text style={styles.primaryText}>Scan their code</Text>
           </Pressable>
