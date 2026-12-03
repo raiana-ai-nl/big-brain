@@ -1,6 +1,6 @@
 import { OWN_PERSON, readOwnGraph } from "@/linkedin/own-graph";
 
-import type { Row } from "../../../modules/relate-store";
+import { transaction, type Row } from "../../../modules/relate-store";
 
 // Someone you swapped graphs with: what their phone sent yours, read from the graph on this phone.
 export type Connection = {
@@ -50,6 +50,37 @@ export async function loadConnections(): Promise<Connection[]> {
     .map(toConnection)
     .filter((c): c is Connection => c !== null)
     .sort((a, b) => (b.metAt ?? "").localeCompare(a.metAt ?? ""));
+}
+
+// An interest that came with a swap from the people that person had met before: how many of them have it, never who.
+export type ThirdPartyInterest = { name: string; people: number };
+
+const THIRD_PARTY = `${OWN_PERSON} MATCH (p)-[r:DISCOVERED]->(i:Interest) WHERE r.source = 'third_party'
+  RETURN r.fromPerson AS source, i.name AS name, r.people AS people`;
+
+// What one connection's phone passed on about the people they met: interests you did not have yet, most common first.
+export async function loadThirdParty(id: string): Promise<ThirdPartyInterest[]> {
+  const [rows] = await readOwnGraph([{ cypher: THIRD_PARTY }]);
+  return (rows ?? [])
+    .filter((row) => row.source === id)
+    .flatMap((row) => {
+      const name = text(row.name);
+      return name ? [{ name, people: Math.max(1, Number(row.people) || 1) }] : [];
+    })
+    .sort((a, b) => b.people - a.people || a.name.localeCompare(b.name));
+}
+
+// Takes one connection off this phone: the person, everything their phone sent, and the record that you met.
+// Your own graph is not touched. What Braive already knows (that you met) stays there.
+export async function removeConnection(id: string): Promise<void> {
+  const parameters = { from: id };
+  await transaction([
+    { cypher: "MATCH ()-[r]->() WHERE r.fromPerson = $from DELETE r", parameters },
+    { cypher: "MATCH (:Person)-[r:MET]-(q:Person {id: $from}) DELETE r", parameters },
+    { cypher: "MATCH (q:Person {id: $from}) WHERE q.ownerUid IS NULL DETACH DELETE q", parameters },
+    // What their phone brought and nothing of yours, or of another connection, points at.
+    { cypher: "MATCH (n) WHERE n.fromPerson = $from AND NOT (n)--() DELETE n", parameters },
+  ]);
 }
 
 export const firstName = (connection: Pick<Connection, "name">) => connection.name?.split(/\s+/)[0] ?? "them";

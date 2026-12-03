@@ -10,7 +10,6 @@ import { fonts, palette } from "@/features/onboarding/theme";
 import { nameKey } from "@/linkedin/profile-graph";
 
 import { ConnectionCard } from "./ConnectionCard";
-import { addExampleConnection } from "./example-connection";
 import type { Connection } from "./connections";
 import { useConnections } from "./useConnections";
 
@@ -39,7 +38,7 @@ export function ConnectionsScreen() {
   const insets = useSafeAreaInsets();
   const bottomSpace = useTabBarSpace();
   const router = useRouter();
-  const { connections, mine, loading, reload } = useConnections();
+  const { connections, mine, loading } = useConnections();
   const [search, setSearch] = useState("");
   const shown = connections.filter((c) => matches(c, search));
   const open = (id: string) => router.push({ pathname: PERSON_ROUTE, params: { id } });
@@ -80,11 +79,6 @@ export function ConnectionsScreen() {
           <Pressable style={styles.emptyButton} onPress={() => router.push(MY_CODE_ROUTE)} accessibilityRole="button">
             <Text style={styles.emptyButtonText}>Open my code</Text>
           </Pressable>
-          {__DEV__ && (
-            <Pressable onPress={() => void addExampleConnection().then(reload)} accessibilityRole="button">
-              <Text style={styles.devText}>Add an example connection (dev)</Text>
-            </Pressable>
-          )}
         </View>
       )}
       {connections.length > 0 && shown.length === 0 && <Text style={styles.note}>Nobody matches that search.</Text>}
@@ -115,5 +109,4 @@ const styles = StyleSheet.create({
   emptyText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: palette.muted },
   emptyButton: { height: 42, borderRadius: 14, backgroundColor: palette.ink, alignItems: "center", justifyContent: "center" },
   emptyButtonText: { fontFamily: fonts.bodySemibold, fontSize: 14, color: palette.surface },
-  devText: { fontFamily: fonts.mono, fontSize: 12, color: "#8a5512", textAlign: "center", paddingVertical: 4 },
 });

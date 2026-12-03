@@ -67,8 +67,9 @@ export function BuildGraphFlow() {
     try {
       await saveProfile(final, { ...extras, ownSkills: addedSkills(final.skills, pdfSkills) }, user?.uid);
       router.replace(HOME_ROUTE);
-    } catch {
-      setError(SAVE_FAILED);
+    } catch (error) {
+      // The reason is for developers: a development build shows it under the message.
+      setError(__DEV__ ? `${SAVE_FAILED}\n${error instanceof Error ? error.message : String(error)}` : SAVE_FAILED);
     } finally {
       setBusy(false);
     }

@@ -1,12 +1,12 @@
 import { useRouter } from "expo-router";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/features/home/icons";
 import { GrowingGraph } from "@/features/matches/GrowingGraph";
 import { fonts, palette } from "@/features/onboarding/theme";
 
-import { firstName, initialsOf, linkedinHref, type Connection } from "./connections";
+import { firstName, initialsOf, linkedinHref, removeConnection, type Connection, type ThirdPartyInterest } from "./connections";
 import type { CommonKind, Comparison } from "./in-common";
 import { SideBySide } from "./SideBySide";
 import { usePerson } from "./usePerson";
@@ -32,7 +32,7 @@ function InCommon({ comparison }: { comparison: Comparison }) {
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>In common</Text>
       {comparison.common.map((thing, i) => (
-        <View key={thing.name} style={[styles.commonRow, i > 0 && styles.rowLine]}>
+        <View key={`${thing.kind}:${thing.name}`} style={[styles.commonRow, i > 0 && styles.rowLine]}>
           <View style={[styles.commonDot, { backgroundColor: KIND_COLOR[thing.kind] }]} />
           <View style={styles.commonText}>
             <Text style={styles.commonName}>{thing.name}</Text>
@@ -40,6 +40,27 @@ function InCommon({ comparison }: { comparison: Comparison }) {
           </View>
         </View>
       ))}
+    </View>
+  );
+}
+
+// What their phone passed on about the people they met before you: interests you did not have yet, with how many of
+// those people have each. It never says who they are.
+function FromTheirNetwork({ them, interests }: { them: string; interests: ThirdPartyInterest[] }) {
+  if (interests.length === 0) return null;
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{`From the people ${them} met`}</Text>
+      <Text style={styles.networkLead}>{`Interests of ${them}’s other connections that are new to you. You see how many have each, not who.`}</Text>
+      <View style={styles.networkChips}>
+        {interests.map((interest) => (
+          <View key={interest.name} style={styles.networkChip}>
+            <View style={styles.networkDot} />
+            <Text style={styles.networkName}>{interest.name}</Text>
+            <Text style={styles.networkCount}>{`${interest.people} ${interest.people === 1 ? "person" : "people"}`}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -72,11 +93,11 @@ function Contact({ connection }: { connection: Connection }) {
 }
 
 // One person you met: who they are, ways to reach them, the two of you side by side with what you have in common,
-// their bio and contact details. Everything comes from the graph their phone sent yours.
+// what came from the people they met, their bio and contact details. Everything comes from the graph their phone sent yours.
 export function PersonScreen({ id }: { id: string }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { connection, comparison, chatMatchId, myInitial } = usePerson(id);
+  const { connection, comparison, chatMatchId, myInitial, thirdParty } = usePerson(id);
   const back = () => (router.canGoBack() ? router.back() : router.replace(CONNECTIONS_ROUTE));
 
   if (connection === undefined) {
@@ -98,6 +119,19 @@ export function PersonScreen({ id }: { id: string }) {
   }
 
   const them = firstName(connection);
+  // Asks first: it deletes what their phone sent, and only a new swap brings it back.
+  const remove = () =>
+    Alert.alert(`Remove ${them}?`, `Everything ${them} shared is deleted from this phone. To get it back you have to scan codes again.`, [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () =>
+          void removeConnection(connection.id)
+            .then(back)
+            .catch(() => Alert.alert("Couldn't remove", "Nothing was deleted. Try again.")),
+      },
+    ]);
   const actions = actionsFor(connection, chatMatchId ? () => router.push({ pathname: CHAT_ROUTE, params: { id: chatMatchId } }) : null);
 
   return (
@@ -147,6 +181,7 @@ export function PersonScreen({ id }: { id: string }) {
         </View>
       )}
       {comparison && <InCommon comparison={comparison} />}
+      <FromTheirNetwork them={them} interests={thirdParty} />
 
       {connection.summary && (
         <View style={styles.section}>
@@ -159,6 +194,9 @@ export function PersonScreen({ id }: { id: string }) {
         <Icon name="lock" size={14} color={palette.accent} />
         <Text style={styles.privateText}>{`${them} shared this when you scanned codes. It stays on your phone; Braive never gets it.`}</Text>
       </View>
+      <Pressable onPress={remove} style={({ pressed }) => [styles.remove, pressed && styles.removePressed]} accessibilityRole="button">
+        <Text style={styles.removeText}>{`Remove ${them} from this phone`}</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -194,6 +232,15 @@ const styles = StyleSheet.create({
   commonText: { flex: 1 },
   commonName: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.ink },
   commonWhy: { fontFamily: fonts.body, fontSize: 12.5, color: palette.muted, marginTop: 1 },
+  networkLead: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 18, color: palette.muted, marginBottom: 8 },
+  networkChips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  networkChip: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: "#f1f3f7", borderRadius: 999, paddingVertical: 5, paddingLeft: 9, paddingRight: 11 },
+  networkDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: palette.interest },
+  networkName: { fontFamily: fonts.bodyMedium, fontSize: 13, color: palette.ink },
+  networkCount: { fontFamily: fonts.mono, fontSize: 10.5, color: palette.muted },
+  remove: { alignSelf: "center", marginTop: 18, paddingVertical: 10, paddingHorizontal: 16 },
+  removePressed: { opacity: 0.6 },
+  removeText: { fontFamily: fonts.bodyMedium, fontSize: 13.5, color: palette.school },
   about: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 21, color: palette.inkSoft },
   contact: { borderRadius: 16, borderWidth: 1, borderColor: palette.line, backgroundColor: "#ffffff" },
   contactRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 14 },

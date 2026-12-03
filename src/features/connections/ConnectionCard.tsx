@@ -44,8 +44,8 @@ export function ConnectionCard({ connection, mine, onPress }: { connection: Conn
       </View>
       {chips.length > 0 && (
         <View style={styles.chips}>
-          {chips.map((chip) => (
-            <View key={chip.name} style={[styles.chip, chip.shared && styles.chipShared]}>
+          {chips.map((chip, i) => (
+            <View key={`${i}:${chip.name}`} style={[styles.chip, chip.shared && styles.chipShared]}>
               <View style={[styles.dot, { backgroundColor: chip.color }]} />
               <Text style={[styles.chipText, chip.shared && styles.chipTextShared]}>{chip.name}</Text>
             </View>

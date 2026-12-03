@@ -22,7 +22,7 @@ function failure(status: number, json: ApiError): Error {
 }
 
 // Calls the Big Brain API as the signed-in user. Throws with the server's own message on an error status.
-export async function bigBrain<T>(method: "GET" | "POST", path: string, body?: object): Promise<T> {
+export async function bigBrain<T>(method: "GET" | "POST" | "DELETE", path: string, body?: object): Promise<T> {
   const authorization = await bearer();
   let response: Response;
   try {

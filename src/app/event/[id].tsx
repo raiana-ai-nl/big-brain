@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePendingSync } from "@/features/braive/pending-sync";
+import { DeleteMyData } from "@/features/events/DeleteMyData";
 import { EventRecap } from "@/features/events/EventRecap";
 import { CounterGrid, DateChip, eventDay, eventTime, LivePill, WordChips } from "@/features/events/event-parts";
 import { hottestTopic } from "@/features/events/event-status";
@@ -190,6 +191,11 @@ export default function EventDetail() {
             <Label title="after the event" />
             <View style={styles.pad}>
               <EventRecap eventName={event.name} />
+            </View>
+
+            <Label title="your data" />
+            <View style={styles.pad}>
+              <DeleteMyData />
             </View>
           </View>
         )}

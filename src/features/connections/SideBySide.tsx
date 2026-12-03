@@ -85,11 +85,11 @@ export function SideBySide({ myInitial, theirInitial, theirName, common, onlyMin
             )}
             {nodes.flatMap(({ thing, y }) =>
               [you, them].map((person, side) => (
-                <Line key={`${thing.name}${side}`} p1={vec(person.x, person.y)} p2={vec(column, y)} color={KIND_COLOR[thing.kind]} strokeWidth={2} opacity={0.55} />
+                <Line key={`${thing.kind}:${thing.name}${side}`} p1={vec(person.x, person.y)} p2={vec(column, y)} color={KIND_COLOR[thing.kind]} strokeWidth={2} opacity={0.55} />
               )),
             )}
             {nodes.map(({ thing, y }) => (
-              <Circle key={thing.name} c={vec(column, y)} r={NODE} color={KIND_COLOR[thing.kind]} />
+              <Circle key={`${thing.kind}:${thing.name}`} c={vec(column, y)} r={NODE} color={KIND_COLOR[thing.kind]} />
             ))}
             <Circle c={vec(you.x, you.y)} r={PERSON} color={palette.person} />
             <Circle c={vec(them.x, them.y)} r={PERSON} color={palette.inkSoft} />
@@ -99,7 +99,7 @@ export function SideBySide({ myInitial, theirInitial, theirName, common, onlyMin
           <Label x={you.x} y={you.y + PERSON + 4} text="You" />
           <Label x={them.x} y={them.y + PERSON + 4} text={theirName} />
           {nodes.map(({ thing, y }) => (
-            <Label key={thing.name} x={column} y={y + NODE + 3} text={thing.name} strong />
+            <Label key={`${thing.kind}:${thing.name}`} x={column} y={y + NODE + 3} text={thing.name} strong />
           ))}
           {nodes.length === 0 && <Text style={[styles.nothing, { left: column - LABEL_WIDTH / 2, top: middleY - 26 }]}>Nothing in common yet</Text>}
           <Text style={[styles.only, styles.onlyLeft]}>{`${onlyMine} only you`}</Text>

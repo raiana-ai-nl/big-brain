@@ -25,7 +25,9 @@ const total = (facts: GraphFacts) => facts.skills.length + facts.interests.lengt
 
 function sharedNames(mine: string[], theirs: string[]): string[] {
   const theirKeys = new Set(theirs.map(key));
-  return mine.filter((name) => theirKeys.has(key(name)));
+  // Each name once, even when a list holds two spellings of it.
+  const seen = new Set<string>();
+  return mine.filter((name) => theirKeys.has(key(name)) && !seen.has(key(name)) && Boolean(seen.add(key(name))));
 }
 
 // One goal pair at most: what you look for meeting what they look for, or the same goal for both.
