@@ -1,6 +1,6 @@
-import { OWN_PERSON } from "@/linkedin/own-graph";
+import { OWN_PERSON, readOwnGraph } from "@/linkedin/own-graph";
 
-import { transaction, type Row } from "../../../modules/relate-store";
+import type { Row } from "../../../modules/relate-store";
 
 export type NodeKind = "person" | "company" | "school" | "skill" | "certification" | "award" | "publication" | "language" | "interest" | "target";
 
@@ -28,7 +28,7 @@ const period = (row: Row): string | null => {
 // The profile graph of this phone's own person: the person first, then everything they link to directly.
 // Roles and studies are folded into their company or school. Null when no graph was created yet.
 export async function loadDashboardGraph(): Promise<DashboardGraph | null> {
-  const [people, companies, schools, languages, ...lists] = await transaction([
+  const [people, companies, schools, languages, ...lists] = await readOwnGraph([
     { cypher: `${OWN_PERSON} RETURN p.id AS id, p.name AS name, p.headline AS headline, p.location AS location` },
     {
       cypher: `${OWN_PERSON} MATCH (p)-[w:WORKED_AT]->(c:Company)

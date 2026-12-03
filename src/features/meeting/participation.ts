@@ -1,7 +1,7 @@
 import { getInitialNotification, getMessaging, onMessage, onNotificationOpenedApp } from "@react-native-firebase/messaging";
 import { router } from "expo-router";
 
-import { joinBigBrain } from "@/features/big-brain/device";
+import { joinBigBrain } from "@/features/braive/device";
 import { bigBrain } from "@/lib/big-brain-api";
 import { ownPerson } from "@/linkedin/own-graph";
 

@@ -53,11 +53,11 @@ export function OfflineScreen({ retrying, onRetry, onDashboard }: OfflineScreenP
       <View style={styles.text}>
         <View style={styles.badge}>
           <View style={styles.badgeDot} />
-          <Text style={styles.badgeText}>Big Brain offline</Text>
+          <Text style={styles.badgeText}>Braive offline</Text>
         </View>
         <Text style={styles.title}>{`Connect to the event's Wi${NO_BREAK_HYPHEN}Fi`}</Text>
         <Text style={styles.body}>
-          The Big Brain lives on the event&apos;s network. Join the event Wi-Fi on this phone, then try again. Your graph stays saved here.
+          Braive lives on the event&apos;s network. Join the event Wi-Fi on this phone, then try again. Your graph stays saved here.
         </Text>
       </View>
       <View style={styles.actions}>

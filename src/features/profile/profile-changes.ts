@@ -1,4 +1,4 @@
-import { markGraphChanged } from "@/features/big-brain/pending-sync";
+import { markGraphChanged } from "@/features/braive/pending-sync";
 import { readyToSave } from "@/features/build-graph/profile-edits";
 import { isEmptyProfile, pickLinkedInProfile } from "@/linkedin/import-pdf";
 import { keepOwnChoices, saveMyList, type EditableList, type MyProfile } from "@/linkedin/my-profile";
@@ -6,7 +6,7 @@ import { nameKey, saveProfile } from "@/linkedin/profile-graph";
 
 export type Notice = { title: string; body: string; tone: "done" | "problem" };
 
-const NOT_SYNCED_YET = "Saved on your phone. Sync to the Big Brain when you're ready, so your matches use it.";
+const NOT_SYNCED_YET = "Saved on your phone. Sync to Braive when you're ready, so your matches use it.";
 const NOTHING_FOUND = "We couldn't read a profile from this file. Use the PDF from LinkedIn's \"Save to PDF\".";
 const READ_FAILED = "We couldn't open this PDF. Try another file.";
 

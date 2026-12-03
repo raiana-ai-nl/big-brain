@@ -43,12 +43,12 @@ export function SyncChooser({ events, onPick, onCancel }: Props) {
         <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
           <View style={styles.grab} />
           <View style={styles.head}>
-            <Text style={styles.title}>Sync to which Big Brain?</Text>
+            <Text style={styles.title}>Sync to which event?</Text>
             <Pressable onPress={onCancel} hitSlop={10} accessibilityRole="button">
               <Text style={styles.cancel}>Cancel</Text>
             </Pressable>
           </View>
-          <Text style={styles.lead}>Each event has its own Big Brain. Your changes go to the one you pick.</Text>
+          <Text style={styles.lead}>Each event keeps its own graph on Braive. Your changes go to the one you pick.</Text>
           <View>
             {(events ?? []).map((event) => (
               <EventRow key={event.id} event={event} onPick={onPick} />

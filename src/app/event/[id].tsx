@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { usePendingSync } from "@/features/big-brain/pending-sync";
+import { usePendingSync } from "@/features/braive/pending-sync";
 import { CounterGrid, DateChip, eventDay, eventTime, LivePill, WordChips } from "@/features/events/event-parts";
 import { hottestTopic } from "@/features/events/event-status";
 import { LiveNetwork } from "@/features/events/LiveNetwork";
@@ -48,7 +48,7 @@ function JoinButton({ event }: { event: BigBrainEvent }) {
   const pending = usePendingSync() !== null;
   const { status } = useBigBrainStatus();
   const online = status === "online";
-  const text = !online ? "Join the event Wi‑Fi" : pending ? "Sync your changes" : "Join the Big Brain";
+  const text = !online ? "Join the event Wi‑Fi" : pending ? "Sync your changes" : "Join Braive";
   return (
     <Pressable
       style={[styles.join, !online && styles.joinOffline]}
@@ -92,7 +92,7 @@ function YouAtThisEvent() {
         sub={table ? `${tableName(table)} · ${slot(table)} · ${table.room}` : "No table yet"}
         onPress={() => (table ? router.push({ pathname: "/meetup/[id]", params: { id: table.id } }) : router.push("/meetings"))}
       />
-      <YouRow icon="mic" title="Meetings you recorded" sub={meetings.length === 0 ? "None yet" : `${meetings.length}, topics shared with the Big Brain`} onPress={() => router.push("/meetings")} />
+      <YouRow icon="mic" title="Meetings you recorded" sub={meetings.length === 0 ? "None yet" : `${meetings.length}, topics shared with Braive`} onPress={() => router.push("/meetings")} />
     </View>
   );
 }
@@ -150,7 +150,7 @@ export default function EventDetail() {
                 <JoinButton event={event} />
               </View>
             ) : (
-              <Text style={styles.note}>{`Opens on ${eventDay(event)}. Join the event Wi‑Fi on the day, and its Big Brain comes alive here.`}</Text>
+              <Text style={styles.note}>{`Opens on ${eventDay(event)}. Join the event Wi‑Fi on the day, and its graph on Braive comes alive here.`}</Text>
             )}
 
             {event.live && status && (
