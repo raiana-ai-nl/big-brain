@@ -24,6 +24,18 @@ const PEOPLE_MET = `${OWN_PERSON} MATCH (p)-[r:MET]->(q:Person)
          q.email AS email, q.linkedinUrl AS linkedinUrl, r.since AS metAt, interests, collect(DISTINCT s.name) AS skills`;
 
 const text = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
+
+// A LinkedIn bio as read from the PDF keeps the PDF's line wrapping. Joins those lines back into paragraphs, keeping
+// real paragraph breaks (an empty line) and adding the space the wrap swallowed after a full stop ("GraphRAGs.In").
+function paragraphs(value: unknown): string | null {
+  const raw = text(value);
+  if (!raw) return null;
+  return raw
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/\s*\n\s*/g, " ").replace(/([.!?])(?=[A-Z])/g, "$1 ").trim())
+    .filter(Boolean)
+    .join("\n\n");
+}
 const list = (value: unknown): string[] => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string" && v !== "") : []);
 
 function toConnection(row: Row): Connection | null {
@@ -33,7 +45,7 @@ function toConnection(row: Row): Connection | null {
     id,
     name: text(row.name),
     headline: text(row.headline),
-    summary: text(row.summary),
+    summary: paragraphs(row.summary),
     location: text(row.location),
     email: text(row.email),
     linkedinUrl: text(row.linkedinUrl),
