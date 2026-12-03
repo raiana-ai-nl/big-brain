@@ -19,12 +19,12 @@ export const TABS: { name: string; href: "/home" | "/events" | "/matches" | "/co
   { name: "me", href: "/me", label: "Me", icon: "me" },
 ];
 
-export const TAB_BAR_HEIGHT = 62;
+export const TAB_BAR_HEIGHT = 70;
 // With seven tabs a long label ("Connections") shrinks to fit its slot instead of being cut.
 const LABEL_MIN_SCALE = 0.7;
 const BAR_GAP = 8;
 const BLUR = 40;
-const BAR_PAD = 5;
+const BAR_PAD = 7;
 const PILL_SPRING = { damping: 18, stiffness: 190, mass: 0.8 };
 
 type TabButtonProps = Omit<TabTriggerSlotProps, "ref" | "href"> & { label: string; icon: IconName; badge?: boolean };
@@ -96,8 +96,8 @@ export function TabBar(props: ComponentProps<typeof View>) {
 const styles = StyleSheet.create({
   shadow: {
     position: "absolute",
-    left: 14,
-    right: 14,
+    left: 10,
+    right: 10,
     height: TAB_BAR_HEIGHT,
     borderRadius: TAB_BAR_HEIGHT / 2,
     backgroundColor: "rgba(251, 251, 253, 0.6)",
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
   frost: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(251, 251, 253, 0.45)", borderTopWidth: 1, borderTopColor: "rgba(255, 255, 255, 0.95)", borderRadius: TAB_BAR_HEIGHT / 2 },
   row: { flex: 1, flexDirection: "row", padding: BAR_PAD },
   pill: { position: "absolute", top: BAR_PAD, bottom: BAR_PAD, left: BAR_PAD, borderRadius: TAB_BAR_HEIGHT / 2 - BAR_PAD, backgroundColor: "rgba(63, 111, 220, 0.13)" },
-  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3, paddingHorizontal: 4, paddingVertical: 6 },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 8 },
   label: { fontFamily: fonts.bodySemibold, fontSize: 10 },
   badge: { position: "absolute", top: -2, right: -4, width: 9, height: 9, borderRadius: 5, backgroundColor: palette.alert, borderWidth: 1.5, borderColor: "#ffffff" },
 });
