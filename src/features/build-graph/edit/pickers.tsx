@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 import { addUnique, toggle, withoutIndex } from "../profile-edits";
-import { EVENT_GOALS, MAX_INTERESTS, suggestInterests } from "../suggestions";
+import { EVENT_GOALS, suggestInterests } from "../suggestions";
 import { AddField, Tag, TagRow } from "./edit-parts";
 
 type ListProps = { items: string[]; onChange: (items: string[]) => void };
@@ -24,18 +24,14 @@ export function SkillsPicker({ items, onChange }: ListProps) {
   );
 }
 
-// Topics to talk about: suggestions from the person's skills and general topics, plus their own, up to a limit.
+// Topics to talk about: suggestions from the person's skills and general topics, plus their own.
 export function TopicsPicker({ items, skills, onChange }: ListProps & { skills: string[] }) {
   const suggestions = useMemo(() => suggestInterests(skills), [skills]);
   const ownTopics = items.filter((topic) => !suggestions.includes(topic));
-  const full = items.length >= MAX_INTERESTS;
-  const flip = (topic: string) => {
-    if (!items.includes(topic) && full) return;
-    onChange(toggle(items, topic));
-  };
+  const flip = (topic: string) => onChange(toggle(items, topic));
   return (
     <View style={styles.body}>
-      <Text style={styles.hint}>{`${items.length} of ${MAX_INTERESTS} picked`}</Text>
+      <Text style={styles.hint}>{`${items.length} picked`}</Text>
       <TagRow>
         {suggestions.map((topic) => (
           <Tag key={topic} label={topic} selected={items.includes(topic)} onPress={() => flip(topic)} />
@@ -44,11 +40,7 @@ export function TopicsPicker({ items, skills, onChange }: ListProps & { skills: 
           <Tag key={topic} label={topic} selected onPress={() => flip(topic)} />
         ))}
       </TagRow>
-      <AddField
-        placeholder={full ? `You picked ${MAX_INTERESTS} topics` : "Add your own topic"}
-        editable={!full}
-        onAdd={(topic) => onChange(addUnique(items, topic))}
-      />
+      <AddField placeholder="Add your own topic" onAdd={(topic) => onChange(addUnique(items, topic))} />
     </View>
   );
 }
