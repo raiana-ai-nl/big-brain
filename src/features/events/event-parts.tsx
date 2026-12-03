@@ -56,14 +56,18 @@ const COUNTERS: { key: keyof StatusCounters; label: string; short: string; icon:
   { key: "matches", label: "Matches made", short: "matches", icon: "matches", color: palette.skill },
 ];
 
+// For a joined member the matches number is their own, and says so.
+const OWN_KEY: keyof StatusCounters = "matches";
+const OWN = { label: "Your matches", short: "my matches" };
+
 // The four numbers in one row, for the event card.
-export function CounterStrip({ counters }: { counters: StatusCounters }) {
+export function CounterStrip({ counters, own = false }: { counters: StatusCounters; own?: boolean }) {
   return (
     <View style={styles.strip}>
       {COUNTERS.map((c, i) => (
         <View key={c.key} style={[styles.stripItem, i < COUNTERS.length - 1 && styles.stripDivider]}>
           <Text style={styles.stripValue}>{counters[c.key]}</Text>
-          <Text style={styles.stripLabel}>{c.short}</Text>
+          <Text style={styles.stripLabel}>{own && c.key === OWN_KEY ? OWN.short : c.short}</Text>
         </View>
       ))}
     </View>
@@ -71,7 +75,7 @@ export function CounterStrip({ counters }: { counters: StatusCounters }) {
 }
 
 // The four numbers as cards, with what changed since the update before.
-export function CounterGrid({ counters, previous }: { counters: StatusCounters; previous: StatusCounters | null }) {
+export function CounterGrid({ counters, previous, own = false }: { counters: StatusCounters; previous: StatusCounters | null; own?: boolean }) {
   return (
     <View style={styles.grid}>
       {COUNTERS.map((c) => {
@@ -82,7 +86,7 @@ export function CounterGrid({ counters, previous }: { counters: StatusCounters; 
               <View style={[styles.counterIcon, { backgroundColor: c.color }]}>
                 <Icon name={c.icon} size={14} color={palette.surface} />
               </View>
-              <Text style={styles.counterLabel}>{c.label}</Text>
+              <Text style={styles.counterLabel}>{own && c.key === OWN_KEY ? OWN.label : c.label}</Text>
             </View>
             <View style={styles.counterValueRow}>
               <Text style={styles.counterValue}>{counters[c.key]}</Text>

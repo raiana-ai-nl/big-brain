@@ -19,11 +19,15 @@ export type Match = {
   /** Interests both have, including topics of their meetings. */
   sharedInterests: string[];
   sharedLanguages: string[];
+  /** Fields of study both have, and schools both went to. School names come once both accepted; the count from the start. Missing on older servers. */
+  sharedFields?: string[];
+  sharedSchools?: string[];
+  sharedSchoolCount?: number;
   createdAt: string;
   person: MatchedPerson | null;
   // The event that was on when the match was made. Missing on older servers, null when the server has no events.
   event?: { id: string; name: string } | null;
-  // A fit percentage; the server does not send it yet.
+  // The match score as a percentage (1 to 99). Missing on older servers.
   fit?: number;
   // True once the two confirmed they met in person. Missing on older servers.
   met?: boolean;

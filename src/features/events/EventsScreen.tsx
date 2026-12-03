@@ -29,7 +29,7 @@ function LiveEvent({ event, width }: { event: BigBrainEvent; width: number }) {
   const router = useRouter();
   const open = useOpenEvent();
   const { status: bigBrain } = useBigBrainStatus();
-  const { status, examples } = useEventStatus();
+  const { status, examples, own } = useEventStatus();
   const hottest = status ? hottestTopic(status) : null;
   return (
     <Pressable style={styles.live} onPress={() => open(event)} accessibilityRole="button" accessibilityLabel={`Open ${event.name}`}>
@@ -55,7 +55,7 @@ function LiveEvent({ event, width }: { event: BigBrainEvent; width: number }) {
         <Text style={styles.name}>{event.name}</Text>
         <Text style={styles.meta}>{`Today · ${event.venue}, ${event.city}`}</Text>
       </View>
-      {status && <CounterStrip counters={status.counters} />}
+      {status && <CounterStrip counters={status.counters} own={own} />}
       {hottest && (
         <View style={styles.hotRow}>
           <Text style={styles.hotTag}>hottest topic</Text>

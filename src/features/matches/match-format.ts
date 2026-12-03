@@ -6,7 +6,7 @@ const NEW_FOR = HOUR;
 const NO_FIT = "—";
 const DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
-// The fit percentage as text. The server does not send it yet, so the slot shows a dash until it does.
+// The fit percentage as text. An older server does not send it, and the slot then shows a dash.
 export function fitText(match: Match): string {
   return typeof match.fit === "number" ? String(Math.round(match.fit)) : NO_FIT;
 }
@@ -56,11 +56,17 @@ export function groupByDay(matches: Match[]): { label: string; matches: Match[] 
 }
 
 export function sharedCount(match: Match): number {
-  return match.sharedSkills.length + match.sharedInterests.length + match.sharedLanguages.length;
+  return match.sharedSkills.length + match.sharedInterests.length + match.sharedLanguages.length + education(match).length;
+}
+
+// What two people share in education: fields of study, and schools by name once both accepted (before that only that there is one).
+export function education(match: Match): string[] {
+  const schools = match.sharedSchools?.length ? match.sharedSchools : (match.sharedSchoolCount ?? 0) > 0 ? ["Same school"] : [];
+  return [...(match.sharedFields ?? []), ...schools];
 }
 
 export function topShared(match: Match): string | undefined {
-  return match.sharedSkills[0] ?? match.sharedInterests[0] ?? match.sharedLanguages[0];
+  return match.sharedSkills[0] ?? match.sharedInterests[0] ?? education(match)[0] ?? match.sharedLanguages[0];
 }
 
 export function initials(name: string): string {

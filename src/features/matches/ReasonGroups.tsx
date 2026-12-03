@@ -4,12 +4,15 @@ import { DuoIcon, type DuoName } from "@/features/home/icons";
 import type { Match } from "@/features/home/useMatches";
 import { fonts, palette } from "@/features/onboarding/theme";
 
+import { education } from "./match-format";
+
 type Group = { icon: DuoName; label: string; color: string; items: string[] };
 
 function groups(match: Match, detailed: boolean): Group[] {
   const all: Group[] = [
     { icon: "skill", label: detailed ? "Skills you share" : "Skills", color: palette.skill, items: match.sharedSkills },
     { icon: "interest", label: detailed ? "Interests you share" : "Interests", color: palette.interest, items: match.sharedInterests },
+    { icon: "skill", label: detailed ? "Education you share" : "Education", color: palette.school, items: education(match) },
     { icon: "language", label: "Languages", color: palette.interest, items: match.sharedLanguages },
   ];
   return all.filter((group) => group.items.length > 0);
@@ -24,12 +27,12 @@ export function Chip({ label, color }: { label: string; color: string }) {
   );
 }
 
-// What two people share, grouped by kind: skills, interests (meeting topics included) and languages.
+// What two people share, grouped by kind: skills, interests (meeting topics included), education and languages.
 export function ReasonGroups({ match, detailed = false }: { match: Match; detailed?: boolean }) {
   return (
     <View style={styles.groups}>
       {groups(match, detailed).map((group) => (
-        <View key={group.icon} style={styles.group}>
+        <View key={group.label} style={styles.group}>
           <View style={styles.head}>
             <DuoIcon name={group.icon} size={detailed ? 30 : 24} />
             <Text style={styles.label}>{group.label}</Text>
