@@ -10,6 +10,12 @@ and shows matches and meetups.
 > judges' quick start, which needs no phone, plus how Braive uses Relate, the AI-use disclosure, the
 > third-party tools and the data and privacy notes. Those apply to this app too.
 
+**Storage mode: single file.** The phone keeps its graph in one Relate `.rl` file (`user-data.rl` in
+Application Support). It holds one person's own graph, and the app is its only writer. As one file, it
+is backed up whole, one iOS data-protection class covers it, and the person's data can be removed by
+deleting that one file. The server uses Relate's directory mode instead. The server README explains
+[which mode is used where, and why](https://github.com/raiana-ai-nl/big-brain-server#which-storage-mode-and-why).
+
 **iOS only for now.** Relate publishes no Android build, so the on-device store (`modules/relate-store`)
 and the features built on it run only on iOS. The app needs a development build (`npx expo run:ios`),
 not Expo Go. Running it also needs Xcode, your own Firebase project (`GoogleService-Info.plist`) and a
