@@ -3,7 +3,7 @@ import { File, Paths } from "expo-file-system";
 import { fetchEventInsights, fetchEventStatus, type CloudWord, type EventInsights, type EventStatus, type TopicLink } from "@/features/events/event-status";
 
 // Every interest and skill at the event with how many people have it (never who), and which topics people have together.
-export type EventKnowledge = { interests: CloudWord[]; skills: CloudWord[]; links: TopicLink[]; fetchedAt: string };
+export type EventKnowledge = { interests: CloudWord[]; skills: CloudWord[]; links: TopicLink[]; people: number | null; fetchedAt: string };
 
 const FILE = new File(Paths.document, "event-knowledge.json");
 
@@ -37,7 +37,7 @@ export async function loadEventKnowledge(): Promise<EventKnowledge | null> {
   const [insights, status] = await Promise.all([orNull(fetchEventInsights), orNull(fetchEventStatus)]);
   const lists = pickLists(insights, status);
   if (!lists) return saved();
-  const fresh = { ...lists, links: status?.graph.links ?? [], fetchedAt: new Date().toISOString() };
+  const fresh = { ...lists, links: status?.graph.links ?? [], people: status?.counters.people ?? null, fetchedAt: new Date().toISOString() };
   FILE.write(JSON.stringify(fresh));
   return fresh;
 }

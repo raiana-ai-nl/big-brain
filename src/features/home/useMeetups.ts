@@ -24,8 +24,13 @@ export type Meetup = {
   going?: number;
   notGoing?: number;
   pending?: number;
-  /** What the table will talk about beyond the shared skill. Not sent by the server yet. */
+  /** Written by the server's agent, a little after the table forms: what the table will talk about, talking points,
+   *  and things its people can share with each other. Nobody is named. Missing or empty until then, and on older servers. */
+  description?: string | null;
   topics?: string[];
+  shares?: string[];
+  /** Similar skills and interests this table also covers, e.g. "Cypher" at a Neo4j table. */
+  coveredTopics?: string[];
 };
 
 const POLL_MS = 20000;

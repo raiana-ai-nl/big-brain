@@ -27,6 +27,8 @@ export type Match = {
   similarTopics?: [string, string][];
   /** Why the two of you match, written by the server's agent. Null until it has looked at the pair. */
   description?: string | null;
+  /** How your two companies belong together: in the same field, or one offering what the other uses. Never for colleagues. */
+  companyFit?: ("similar" | "services")[];
   createdAt: string;
   person: MatchedPerson | null;
   // The event that was on when the match was made. Missing on older servers, null when the server has no events.
