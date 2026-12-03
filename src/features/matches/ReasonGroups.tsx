@@ -4,7 +4,7 @@ import { DuoIcon, type DuoName } from "@/features/home/icons";
 import type { Match } from "@/features/home/useMatches";
 import { fonts, palette } from "@/features/onboarding/theme";
 
-import { education, similar } from "./match-format";
+import { companies, education, similar } from "./match-format";
 
 type Group = { icon: DuoName; label: string; color: string; items: string[] };
 
@@ -14,6 +14,7 @@ function groups(match: Match, detailed: boolean): Group[] {
     { icon: "interest", label: detailed ? "Interests you share" : "Interests", color: palette.interest, items: match.sharedInterests },
     { icon: "interest", label: detailed ? "Similar to yours" : "Similar", color: palette.interest, items: similar(match) },
     { icon: "skill", label: detailed ? "Education you share" : "Education", color: palette.school, items: education(match) },
+    { icon: "skill", label: detailed ? "Your companies" : "Companies", color: palette.company, items: companies(match) },
     { icon: "language", label: "Languages", color: palette.interest, items: match.sharedLanguages },
   ];
   return all.filter((group) => group.items.length > 0);

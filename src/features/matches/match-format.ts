@@ -56,12 +56,19 @@ export function groupByDay(matches: Match[]): { label: string; matches: Match[] 
 }
 
 export function sharedCount(match: Match): number {
-  return match.sharedSkills.length + match.sharedInterests.length + match.sharedLanguages.length + education(match).length + similar(match).length;
+  return match.sharedSkills.length + match.sharedInterests.length + match.sharedLanguages.length + education(match).length + similar(match).length + companies(match).length;
 }
 
 // Things that are close but not the same, as "yours ~ theirs".
 export function similar(match: Match): string[] {
   return (match.similarTopics ?? []).map(([mine, theirs]) => `${mine} ~ ${theirs}`);
+}
+
+const COMPANY_FIT = { similar: "Work in the same field", services: "Could use each other's services" };
+
+// How the two companies belong together, in words.
+export function companies(match: Match): string[] {
+  return (match.companyFit ?? []).map((fit) => COMPANY_FIT[fit]);
 }
 
 // What two people share in education: fields of study, and schools by name once both accepted (before that only that there is one).
