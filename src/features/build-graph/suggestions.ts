@@ -20,8 +20,6 @@ const GENERAL_TOPICS = [
 
 export const EVENT_GOALS = ["Hiring", "Looking for a job", "Finding a co-founder", "Learning", "Meeting investors", "Just networking"];
 
-export const MAX_INTERESTS = 10;
-
 // The person's own skills come first, then general topics, without duplicates.
 export function suggestInterests(skills: string[]): string[] {
   const seen = new Set<string | null>();
