@@ -7,7 +7,9 @@
 //   ui/     shared pieces for assistant actions
 export { useAssistantTask } from "./hooks/useAssistantTask";
 export { checkModel as checkAssistant } from "./model/on-device-model";
+export { eventRecapTask, hasEventToRecap, recapHashtags, recapProblem, withHashtags, withMentions, type EventRecapInput, type RecapMatch, type RecapTable } from "./tasks/event-recap";
 export { firstMessageTask, type FirstMessageInput } from "./tasks/first-message";
 export { profileSuggestionsTask, type ProfileSuggestionsInput, type SuggestionCandidate } from "./tasks/profile-suggestions";
 export type { AssistantTask } from "./tasks/assistant-task";
+export { readEventFacts } from "./tools";
 export { SuggestButton } from "./ui/SuggestButton";

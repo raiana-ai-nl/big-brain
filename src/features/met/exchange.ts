@@ -5,8 +5,8 @@ import { auth } from "@/lib/firebase";
 import { ownerStatement, ownPerson } from "@/linkedin/own-graph";
 
 import { nearbyExchange } from "../../../modules/nearby-exchange";
-import { transaction } from "../../../modules/relate-store";
-import { forSending, importStatements, metStatement, parseMessage, type ExchangeMessage } from "./exchange-graph";
+import { query, transaction } from "../../../modules/relate-store";
+import { forSending, importStatements, metStatement, parseMessage, type ConnectionInterest, type ExchangeMessage } from "./exchange-graph";
 
 export type ExchangePhase = "looking" | "connecting" | "exchanging";
 
@@ -24,6 +24,18 @@ const NOT_FOUND = "Could not find the other phone. Keep both phones on this scre
 
 const text = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+// The interests of the people this phone's person met before, counted and without the people.
+// `to` is who they go to: their own interests are not sent back to them as someone else's.
+async function connectionInterests(to: string): Promise<ConnectionInterest[]> {
+  const rows = await query(
+    `MATCH (p:Person)-[r:INTERESTED_IN]->(i:Interest)
+     WHERE r.fromPerson IS NOT NULL AND p.id = r.fromPerson AND p.id <> $to AND i.key IS NOT NULL
+     RETURN i.key AS key, i.name AS name, count(DISTINCT p) AS people`,
+    { to },
+  );
+  return rows.map((row) => ({ key: String(row.key), name: String(row.name ?? row.key), people: Number(row.people) }));
+}
+
 // Tells Big Brain the two met, then pushes this phone's graph so its MET relationship arrives too.
 // Neither is needed for the graphs on the phones; the next sync catches up if this fails.
 async function tellBigBrain(mine: string, other: string): Promise<{ matchId: string | null; bothConfirmed: boolean; told: boolean }> {
@@ -37,8 +49,8 @@ async function tellBigBrain(mine: string, other: string): Promise<{ matchId: str
   }
 }
 
-// Swaps graphs with the nearby phone that holds the same code: each sends its own graph, saves the
-// other's, and says "done". With `timeoutMs`, gives up when no phone was found in that time.
+// Swaps graphs with the nearby phone that holds the same code: each says who it is, sends its own
+// graph, saves the other's, and says "done". With `timeoutMs`, gives up when no phone was found in that time.
 // Returns the function that cancels it.
 export function startExchange(code: string, timeoutMs: number | null, handlers: Handlers): () => void {
   let over = false;
@@ -74,10 +86,14 @@ export function startExchange(code: string, timeoutMs: number | null, handlers: 
   const receive = async (message: ExchangeMessage) => {
     if (message.type === "done") return finish();
     if (!me) throw new Error("This phone has no profile yet");
+    if (message.type === "hello") {
+      const [graph, theirs] = await Promise.all([exportGraph(), connectionInterests(message.personId)]);
+      return send({ type: "graph", personId: me.id, graph: forSending(graph, me.id), connectionInterests: theirs });
+    }
     const uid = auth.currentUser?.uid;
     await transaction([
       ...(uid ? [ownerStatement(me.id, uid)] : []),
-      ...importStatements(message.personId, me.id, message.graph),
+      ...importStatements(message.personId, me.id, message.graph, message.connectionInterests),
       metStatement(me.id, message.personId, new Date().toISOString()),
     ]);
     const person = message.graph.nodes.find((n) => n.id === message.personId);
@@ -95,9 +111,7 @@ export function startExchange(code: string, timeoutMs: number | null, handlers: 
       clearTimeout(timer);
       timer = setTimeout(() => (saved ? finish() : fail("The other phone stopped answering. Try again.")), SWAP_TIMEOUT_MS);
       handlers.onPhase("exchanging");
-      exportGraph()
-        .then((graph) => send({ type: "graph", personId: me?.id ?? "", graph: forSending(graph) }))
-        .catch((error) => fail(`Could not send your graph: ${text(error)}`));
+      send({ type: "hello", personId: me?.id ?? "" }).catch((error) => fail(`Could not reach the other phone: ${text(error)}`));
     }),
     nearbyExchange.addListener("onMessage", (event) => {
       const message = parseMessage(event.text);
