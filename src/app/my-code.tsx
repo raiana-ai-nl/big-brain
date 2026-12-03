@@ -1,8 +1,10 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/features/home/icons";
+import { ConnectedPreview } from "@/features/met/connected/ConnectedPreview";
 import { MeetScreen } from "@/features/met/MeetScreen";
 import { fonts, palette } from "@/features/onboarding/theme";
 
@@ -13,6 +15,7 @@ export default function MyCode() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { code } = useLocalSearchParams<{ code?: string }>();
+  const [previewing, setPreviewing] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace(HOME_ROUTE));
   return (
     <View style={styles.screen}>
@@ -30,7 +33,13 @@ export default function MyCode() {
         </Pressable>
         <Text style={styles.title}>My code</Text>
         <MeetScreen key={code ?? "mine"} scannedCode={code} />
+        {__DEV__ && (
+          <Pressable onPress={() => setPreviewing(true)} style={styles.devLink} accessibilityRole="button">
+            <Text style={styles.devText}>Preview connected moment (dev)</Text>
+          </Pressable>
+        )}
       </ScrollView>
+      <ConnectedPreview visible={previewing} onClose={() => setPreviewing(false)} />
     </View>
   );
 }
@@ -41,4 +50,6 @@ const styles = StyleSheet.create({
   chevron: { transform: [{ scaleX: -1 }] },
   backText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.ink },
   title: { fontFamily: fonts.display, fontSize: 30, color: palette.ink, marginTop: 12, marginBottom: 18 },
+  devLink: { alignSelf: "center", paddingVertical: 12, marginTop: 8 },
+  devText: { fontFamily: fonts.mono, fontSize: 12, color: "#8a5512" },
 });

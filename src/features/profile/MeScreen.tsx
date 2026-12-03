@@ -5,6 +5,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { signOut } from "@/features/auth/sign-out";
+import { clustersOf } from "@/features/dashboard/graph-clusters";
+import type { NodeKind } from "@/features/dashboard/load-graph";
 import { ProfileGraph } from "@/features/dashboard/ProfileGraph";
 import { useTabBarSpace } from "@/features/home/TabBar";
 import { MeetScreen } from "@/features/met/MeetScreen";
@@ -13,6 +15,7 @@ import type { EditableList } from "@/linkedin/my-profile";
 import { useAuthSession } from "@/lib/useAuthSession";
 
 import { EditSheet } from "./EditSheet";
+import { GraphFilters, WholeGraphButton } from "./GraphFilters";
 import { LinkedInFacts } from "./LinkedInFacts";
 import { ListBlock, MeHeader, pdfDate, SelectedNode, UploadPdfButton } from "./MeParts";
 import { SyncBanner } from "./SyncBanner";
@@ -20,7 +23,7 @@ import { readNewPdf, savedOnPhone, saveListChange, type Notice } from "./profile
 import { Toast } from "./Toast";
 import { useMyProfile } from "./useMyProfile";
 
-const GRAPH_HEIGHT = 240;
+const GRAPH_HEIGHT = 300;
 const SHOWN_ROLES = 3;
 const PDF_KEPT = "Read your new LinkedIn PDF. Your interests and what you're looking for stay the same. ";
 const SAVE_FAILED: Notice = { title: "Couldn't save", body: "Your graph on this phone didn't change. Try again.", tone: "problem" };
@@ -51,6 +54,7 @@ export function MeScreen() {
   const { user } = useAuthSession();
   const { profile, graph, reload } = useMyProfile();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [focus, setFocus] = useState<NodeKind | null>(null);
   const [editing, setEditing] = useState<EditableList | null>(null);
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -58,6 +62,12 @@ export function MeScreen() {
 
   if (!profile || !graph) return <View style={styles.screen} />;
   const selected = graph.nodes.find((node) => node.id === selectedId) ?? null;
+  const clusters = clustersOf(graph.nodes);
+  const focused = clusters.find((cluster) => cluster.kind === focus) ?? null;
+  const pickFocus = (kind: NodeKind | null) => {
+    setFocus(kind);
+    setSelectedId(null);
+  };
 
   const saveList = async (list: EditableList, items: string[]) => {
     try {
@@ -100,8 +110,14 @@ export function MeScreen() {
         <MeHeader name={profile.name} headline={profile.headline} />
         <SyncBanner />
         <View style={styles.graphBox}>
-          <ProfileGraph nodes={graph.nodes} selectedId={selectedId} onSelect={setSelectedId} style={styles.graph} />
-          <SelectedNode node={selected} total={graph.nodes.length - 1} />
+          <GraphFilters clusters={clusters} total={graph.nodes.length - 1} focus={focused?.kind ?? null} onFocus={pickFocus} />
+          <ProfileGraph nodes={graph.nodes} selectedId={selectedId} onSelect={setSelectedId} focusKind={focused?.kind ?? null} style={styles.graph} />
+          <View style={styles.graphFoot}>
+            <View style={styles.graphFootText}>
+              <SelectedNode node={selected} total={graph.nodes.length - 1} cluster={focused} />
+            </View>
+            {focused && <WholeGraphButton onPress={() => pickFocus(null)} />}
+          </View>
         </View>
         <UploadPdfButton reading={reading} onPress={uploadPdf} />
 
@@ -143,6 +159,8 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 22, gap: 22 },
   graphBox: { backgroundColor: "#f1f3f7", borderRadius: 22, marginTop: -6 },
   graph: { aspectRatio: undefined, height: GRAPH_HEIGHT },
+  graphFoot: { flexDirection: "row", alignItems: "flex-start" },
+  graphFootText: { flex: 1 },
   linkedIn: { backgroundColor: "#ffffff", borderWidth: 1, borderColor: palette.line, borderRadius: 20, padding: 14, gap: 4 },
   linkedInHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 6 },
   linkedInTitle: { fontFamily: fonts.bodySemibold, fontSize: 15, color: palette.ink },
