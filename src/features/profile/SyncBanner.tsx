@@ -1,17 +1,34 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { usePendingSync } from "@/features/big-brain/pending-sync";
+import type { BigBrainEvent } from "@/features/home/events";
 import { Icon } from "@/features/home/icons";
+import { useEvents } from "@/features/home/useEvents";
+import { useBigBrainStatus } from "@/features/join/useBigBrainStatus";
 import { fonts, palette } from "@/features/onboarding/theme";
+
+import { SyncChooser } from "./SyncChooser";
 
 const SYNC_ROUTE = "/join-big-brain";
 
-// Shown on Me while the graph changed on this phone and Big Brain doesn't have it yet. Syncing is the person's choice.
+// Shown on Me while the graph changed on this phone and Big Brain doesn't have it yet. Syncing is the person's choice,
+// and with more than one event they pick which event's Big Brain gets it.
 export function SyncBanner() {
   const router = useRouter();
   const changedAt = usePendingSync();
+  const { status } = useBigBrainStatus();
+  const events = useEvents(status);
+  const [choosing, setChoosing] = useState(false);
   if (!changedAt) return null;
+
+  const syncTo = (event: BigBrainEvent) => {
+    setChoosing(false);
+    router.push({ pathname: SYNC_ROUTE, params: { event: event.name, sync: "1" } });
+  };
+  const onSync = () => (events.length === 1 ? syncTo(events[0]) : setChoosing(true));
+
   return (
     <View style={styles.banner}>
       <View style={styles.head}>
@@ -19,10 +36,11 @@ export function SyncBanner() {
         <Text style={styles.title}>Changes not on the Big Brain yet</Text>
       </View>
       <Text style={styles.body}>They’re saved on your phone. Sync so your matches and tables use your new graph.</Text>
-      <Pressable style={styles.button} onPress={() => router.push(SYNC_ROUTE)} accessibilityRole="button">
+      <Pressable style={styles.button} onPress={onSync} accessibilityRole="button">
         <Icon name="network" size={16} color={palette.surface} />
         <Text style={styles.buttonText}>Sync to Big Brain</Text>
       </Pressable>
+      <SyncChooser events={choosing ? events : null} onPick={syncTo} onCancel={() => setChoosing(false)} />
     </View>
   );
 }

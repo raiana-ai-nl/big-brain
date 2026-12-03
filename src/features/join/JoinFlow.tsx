@@ -15,10 +15,11 @@ import { CUE, SCRAMBLE_SECONDS } from "./join-timeline";
 import { useJoinClock } from "./useJoinClock";
 import { useScrambledText } from "./useScrambledText";
 
-type JoinFlowProps = { graph: DashboardGraph; anonId: string; onClose: (joined: boolean) => void };
+type JoinFlowProps = { graph: DashboardGraph; anonId: string; title?: string; onClose: (joined: boolean) => void };
 type Outcome = { status: "pending" } | { status: "ok" } | { status: "failed"; message: string };
 
 const NAME_GAP = 10;
+const DEFAULT_TITLE = "Joining the Big Brain";
 const JOIN_TIMEOUT_MS = 15000;
 const TIMEOUT_MESSAGE = "The Big Brain didn't answer. Check that this phone is on the event's network and try again.";
 const NAME_WIDTH = 200;
@@ -57,7 +58,7 @@ function Check() {
   );
 }
 
-function JoinRun({ graph, anonId, onClose, onRetry }: JoinFlowProps & { onRetry: () => void }) {
+function JoinRun({ graph, anonId, title = DEFAULT_TITLE, onClose, onRetry }: JoinFlowProps & { onRetry: () => void }) {
   const [stage, setStage] = useState<StageSize | null>(null);
   const personName = graph.nodes[0]?.title ?? "";
   const kinds = useMemo(() => graph.nodes.slice(1).map((node) => node.kind), [graph]);
@@ -85,7 +86,7 @@ function JoinRun({ graph, anonId, onClose, onRetry }: JoinFlowProps & { onRetry:
   return (
     <View style={styles.screen}>
       <Animated.View style={[styles.head, headStyle]}>
-        <Text style={styles.title}>Joining the Big Brain</Text>
+        <Text style={styles.title}>{title}</Text>
         <Text style={styles.sub}>Your name stays on this phone.</Text>
       </Animated.View>
 

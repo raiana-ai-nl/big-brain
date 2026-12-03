@@ -29,7 +29,7 @@ function when(event: BigBrainEvent): string {
   return `${day} · ${event.city}`;
 }
 
-function StatusPill({ event, status, onJoin }: { event: BigBrainEvent; status: BigBrainStatus; onJoin: () => void }) {
+function StatusPill({ event, status, onJoin }: { event: BigBrainEvent; status: BigBrainStatus; onJoin: (sync: boolean) => void }) {
   const syncPending = usePendingSync() !== null;
   if (!event.live) {
     return (
@@ -41,7 +41,7 @@ function StatusPill({ event, status, onJoin }: { event: BigBrainEvent; status: B
   const online = status === "online";
   const label = !online ? "Join the event Wi‑Fi" : syncPending ? "Sync your changes" : "Join the Big Brain";
   return (
-    <Pressable onPress={onJoin} style={[styles.pill, online ? styles.pillJoin : styles.pillWifi]} accessibilityRole="button">
+    <Pressable onPress={() => onJoin(online && syncPending)} style={[styles.pill, online ? styles.pillJoin : styles.pillWifi]} accessibilityRole="button">
       <Icon name={online ? "network" : "wifi"} size={14} color={online ? palette.surface : palette.ink} />
       <Text style={[styles.pillText, online && styles.pillJoinText]}>{label}</Text>
       {online && syncPending && <View style={styles.badge} accessibilityLabel="Changes to sync" />}
@@ -64,7 +64,7 @@ function EventCard({ event, status }: { event: BigBrainEvent; status: BigBrainSt
           <Icon name="qr" size={18} />
         </Pressable>
         <View style={styles.foot}>
-          <StatusPill event={event} status={status} onJoin={() => router.push(JOIN_ROUTE)} />
+          <StatusPill event={event} status={status} onJoin={(sync) => router.push({ pathname: JOIN_ROUTE, params: sync ? { event: event.name, sync: "1" } : { event: event.name } })} />
           <View style={styles.people}>
             <Icon name="matches" size={15} color={palette.surface} />
             <Text style={styles.peopleText}>{event.people}</Text>
