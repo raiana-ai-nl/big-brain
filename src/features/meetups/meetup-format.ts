@@ -5,7 +5,12 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const CLOCK: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
 
-export const tableName = (meetup: Meetup) => `${meetup.skill ?? "Shared skill"} table`;
+// What the people at a table share: a skill, or an interest when the server grouped them on one.
+export function sharedOf(meetup: Meetup): { name: string | null; kind: "skill" | "interest" } {
+  return meetup.interest ? { name: meetup.interest, kind: "interest" } : { name: meetup.skill, kind: "skill" };
+}
+
+export const tableName = (meetup: Meetup) => `${sharedOf(meetup).name ?? "Shared skill"} table`;
 
 export const clockAt = (meetup: Meetup, iso: string) => inVenueTime(iso, meetup.timezone, CLOCK);
 
@@ -13,8 +18,14 @@ export const slot = (meetup: Meetup) => `${clockAt(meetup, meetup.startsAt)} –
 
 export const dayOf = (meetup: Meetup) => inVenueTime(meetup.startsAt, meetup.timezone, { weekday: "short", day: "numeric", month: "short" });
 
-// Until the server counts yeses, everyone it placed at the table is expected to go.
+// How many said they will go. A server without the yes/no step sends no count: everyone placed is then expected.
 export const goingCount = (meetup: Meetup) => meetup.going ?? meetup.people;
+
+// "6 invited · 2 going · 3 pending", or only the going count from a server without the yes/no step.
+export function answers(meetup: Meetup): string {
+  if (meetup.pending === undefined) return `${goingCount(meetup)} going`;
+  return `${meetup.people} invited · ${goingCount(meetup)} going · ${meetup.pending} pending`;
+}
 
 export const hasEnded = (meetup: Meetup, now = Date.now()) => new Date(meetup.endsAt).getTime() < now;
 

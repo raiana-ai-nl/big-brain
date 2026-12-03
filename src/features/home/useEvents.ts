@@ -24,7 +24,7 @@ export function useEvents(status: BigBrainStatus): BigBrainEvent[] {
     if (status !== "online") return;
     let active = true;
     bigBrain<{ events: ServerEvent[] }>("GET", "/events")
-      .then(({ events: loaded }) => active && loaded.length > 0 && setEvents(loaded.map(fromServer)))
+      .then(({ events: loaded }) => active && Array.isArray(loaded) && loaded.length > 0 && setEvents(loaded.map(fromServer)))
       .catch(() => {});
     return () => {
       active = false;

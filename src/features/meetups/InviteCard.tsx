@@ -9,8 +9,13 @@ import { fonts, palette } from "@/features/onboarding/theme";
 
 import { setMeetupDecision } from "./meetup-decisions";
 import { isExampleMeetup } from "./meetup-examples";
-import { goingCount, slot, startsIn, tableName } from "./meetup-format";
+import { answers, goingCount, sharedOf, slot, startsIn, tableName } from "./meetup-format";
 import { TableArt } from "./TableArt";
+
+function whyYou({ name, kind }: ReturnType<typeof sharedOf>): string {
+  if (kind === "interest") return `You're all interested in ${name}`;
+  return name ? `You all know ${name}` : "You share a skill";
+}
 
 function useOpen(meetup: Meetup) {
   const router = useRouter();
@@ -20,7 +25,7 @@ function useOpen(meetup: Meetup) {
 export function TableTile({ meetup, size = 44 }: { meetup: Meetup; size?: number }) {
   return (
     <View style={[styles.tile, { width: size, height: size, borderRadius: size * 0.32 }]}>
-      <TableArt size={size * 0.9} people={goingCount(meetup)} />
+      <TableArt size={size * 0.9} people={meetup.people} />
     </View>
   );
 }
@@ -37,6 +42,7 @@ function Going({ meetup }: { meetup: Meetup }) {
 // A table Big Brain set up for you, as a small card like a match: when and where, how many are going, why you, and go or not.
 export function InviteCard({ meetup }: { meetup: Meetup }) {
   const open = useOpen(meetup);
+  const shared = sharedOf(meetup);
   return (
     <Pressable style={styles.card} onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${tableName(meetup)}`}>
       <View style={styles.top}>
@@ -47,16 +53,17 @@ export function InviteCard({ meetup }: { meetup: Meetup }) {
             <Text style={[styles.new, isExampleMeetup(meetup) && styles.example]}>{isExampleMeetup(meetup) ? "example" : "new"}</Text>
           </View>
           <Text style={styles.when}>{`${slot(meetup)} · ${meetup.room} · ${startsIn(meetup)}`}</Text>
+          <Text style={styles.when}>{answers(meetup)}</Text>
         </View>
         <Going meetup={meetup} />
       </View>
       <View style={styles.group}>
         <View style={styles.head}>
-          <DuoIcon name="skill" size={24} />
+          <DuoIcon name={shared.kind} size={24} />
           <Text style={styles.label}>Why you</Text>
         </View>
         <View style={styles.chips}>
-          <Chip label={meetup.skill ? `You all know ${meetup.skill}` : "You share a skill"} color={palette.skill} />
+          <Chip label={whyYou(shared)} color={palette[shared.kind]} />
         </View>
       </View>
       {meetup.topics && meetup.topics.length > 0 && (
@@ -81,6 +88,22 @@ export function InviteCard({ meetup }: { meetup: Meetup }) {
   );
 }
 
+// A table set up for other people. It opens like your own, and there you can say you'll go too.
+export function OtherRow({ meetup }: { meetup: Meetup }) {
+  const open = useOpen(meetup);
+  return (
+    <Pressable style={styles.row} onPress={open} accessibilityRole="button" accessibilityLabel={`Open ${tableName(meetup)}`}>
+      <TableTile meetup={meetup} size={40} />
+      <View style={styles.rowText}>
+        <Text style={styles.rowTitle}>{tableName(meetup)}</Text>
+        <Text style={styles.rowSub}>{`${slot(meetup)} · ${meetup.room}`}</Text>
+        <Text style={styles.rowSub}>{answers(meetup)}</Text>
+      </View>
+      <Text style={styles.tag}>{startsIn(meetup)}</Text>
+    </Pressable>
+  );
+}
+
 // A table you said you'll go to.
 export function GoingRow({ meetup }: { meetup: Meetup }) {
   const open = useOpen(meetup);
@@ -89,7 +112,8 @@ export function GoingRow({ meetup }: { meetup: Meetup }) {
       <TableTile meetup={meetup} size={40} />
       <View style={styles.rowText}>
         <Text style={styles.rowTitle}>{tableName(meetup)}</Text>
-        <Text style={styles.rowSub}>{`${slot(meetup)} · ${meetup.room} · ${goingCount(meetup)} going`}</Text>
+        <Text style={styles.rowSub}>{`${slot(meetup)} · ${meetup.room}`}</Text>
+        <Text style={styles.rowSub}>{answers(meetup)}</Text>
       </View>
       <Text style={styles.tag}>{startsIn(meetup)}</Text>
     </Pressable>
