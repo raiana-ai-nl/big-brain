@@ -29,7 +29,7 @@ function when(event: BigBrainEvent): string {
   return `${day} · ${event.city}`;
 }
 
-function StatusPill({ event, status, onJoin }: { event: BigBrainEvent; status: BigBrainStatus; onJoin: (sync: boolean) => void }) {
+export function StatusPill({ event, status, onJoin }: { event: BigBrainEvent; status: BigBrainStatus; onJoin: (sync: boolean) => void }) {
   const syncPending = usePendingSync() !== null;
   if (!event.live) {
     return (
