@@ -5,6 +5,8 @@ import QRCode from "react-native-qrcode-svg";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 import { CodeScanner } from "./CodeScanner";
+import { useConnectionSummary } from "./connected/connection-summary";
+import { ConnectedMoment } from "./connected/ConnectedMoment";
 import type { Met } from "./exchange";
 import { codeLink, readCode, spaced } from "./meet-code";
 import { useMeetExchange, type MeetState } from "./useMeetExchange";
@@ -24,12 +26,41 @@ function doneText(met: Met): string {
   return `${who}'s graph is on this phone, and Braive knows you met.`;
 }
 
+type MeetProps = { scannedCode?: string; compact?: boolean };
+
 // "My code": this person's QR code for someone they meet, and a scanner for the other person's code.
-// When one scans the other's code, the two phones swap their graphs directly and tell Big Brain they met.
+// When one scans the other's code, the two phones swap their graphs directly and tell Big Brain they met;
+// while they do, the full-screen connected moment plays over this screen.
 // `scannedCode`: a code that opened the app from the phone's own camera.
 // `compact`: a smaller code without the long explanation, for showing it inside another page.
-export function MeetScreen({ scannedCode, compact = false }: { scannedCode?: string; compact?: boolean }) {
-  const { phase, myCode, met, error, show, join } = useMeetExchange();
+export function MeetScreen(props: MeetProps) {
+  const exchange = useMeetExchange();
+  const { phase, met, show } = exchange;
+  const [dismissed, setDismissed] = useState<Met | null>(null);
+  const summary = useConnectionSummary(phase === "done" ? (met?.personId ?? null) : null);
+  const swapping = phase === "connecting" || phase === "exchanging";
+  const visible = swapping || (phase === "done" && met !== null && dismissed !== met);
+
+  return (
+    <>
+      <MeetContent {...props} exchange={exchange} />
+      <ConnectedMoment
+        visible={visible}
+        phase={phase}
+        met={met}
+        summary={summary}
+        onClose={() => setDismissed(met)}
+        onMeetAnother={() => {
+          setDismissed(met);
+          void show();
+        }}
+      />
+    </>
+  );
+}
+
+function MeetContent({ scannedCode, compact = false, exchange }: MeetProps & { exchange: ReturnType<typeof useMeetExchange> }) {
+  const { phase, myCode, met, error, show, join } = exchange;
   const [scanning, setScanning] = useState(false);
   const [typed, setTyped] = useState("");
   const typedCode = readCode(typed);
