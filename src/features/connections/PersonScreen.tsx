@@ -9,6 +9,7 @@ import { fonts, palette } from "@/features/onboarding/theme";
 
 import { firstName, initialsOf, linkedinHref, type Connection } from "./connections";
 import type { CommonKind, Comparison } from "./in-common";
+import { MeetingsTogether } from "./MeetingsTogether";
 import { SideBySide } from "./SideBySide";
 import { usePerson } from "./usePerson";
 
@@ -175,6 +176,7 @@ export function PersonScreen({ id }: { id: string }) {
       {comparison && <InCommon comparison={comparison} />}
 
       {connection.summary && <About summary={connection.summary} />}
+      <MeetingsTogether connection={connection} />
       <Contact connection={connection} />
       <View style={styles.private}>
         <Icon name="lock" size={14} color={palette.accent} />
