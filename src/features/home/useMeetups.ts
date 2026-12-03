@@ -8,14 +8,22 @@ import { onMatchesChanged } from "./match-updates";
 export type Meetup = {
   id: string;
   skill: string | null;
+  /** Set instead of `skill` when the table shares an interest. Older servers do not send it. */
+  interest?: string | null;
   room: string;
   venue: string;
   startsAt: string;
   endsAt: string;
   timezone: string;
+  /** How many were invited: everyone the server placed at the table, you included. */
   people: number;
-  /** How many said they will go. Not sent by the server yet: there is no yes/no step, so everyone placed counts. */
+  /** False for a table set up for other people, from GET /meetups/all. */
+  recommended?: boolean;
+  /** Your own answer, and how many said they go, said they don't, and have not answered. Older servers send none of these. */
+  myDecision?: "PENDING" | "GOING" | "NOT_GOING";
   going?: number;
+  notGoing?: number;
+  pending?: number;
   /** What the table will talk about beyond the shared skill. Not sent by the server yet. */
   topics?: string[];
 };
@@ -24,22 +32,22 @@ const POLL_MS = 20000;
 
 type MeetupFeed = { meetups: Meetup[]; loading: boolean; failed: boolean; refresh: () => Promise<void> };
 
-// The signed-in person's meetup invites, with loading state and a refresh. Reloads on every push, and every 20 s.
-export function useMeetupFeed(): MeetupFeed {
+// Meetups from one of the server's two lists, with loading state and a refresh. Reloads on every push, and every 20 s.
+function useFeed(path: string): MeetupFeed {
   const [meetups, setMeetups] = useState<Meetup[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(
     () =>
-      bigBrain<{ meetups: Meetup[] }>("GET", "/meetups")
+      bigBrain<{ meetups: Meetup[] }>("GET", path)
         .then(({ meetups: loaded }) => {
           setMeetups(loaded ?? []);
           setFailed(false);
         })
         .catch(() => setFailed(true))
         .finally(() => setLoading(false)),
-    [],
+    [path],
   );
 
   useEffect(() => {
@@ -53,6 +61,15 @@ export function useMeetupFeed(): MeetupFeed {
   }, [load]);
 
   return { meetups, loading, failed, refresh: load };
+}
+
+// The tables recommended to the signed-in person: the ones Big Brain placed them at.
+export const useMeetupFeed = () => useFeed("/meetups");
+
+// Every other table that is happening: set up for other people, but open to join. Empty on servers without the list.
+export function useOtherMeetups(): Meetup[] {
+  const { meetups } = useFeed("/meetups/all");
+  return meetups.filter((meetup) => meetup.recommended === false);
 }
 
 // The signed-in person's meetup invites. Empty until Big Brain placed them in a group, and on servers without meetups.

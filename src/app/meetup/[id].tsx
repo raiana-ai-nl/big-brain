@@ -3,13 +3,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DuoIcon, Icon } from "@/features/home/icons";
-import type { Meetup } from "@/features/home/useMeetups";
+import { useOtherMeetups, type Meetup } from "@/features/home/useMeetups";
 import { DecisionButtons } from "@/features/matches/DecisionButtons";
 import { GrowingGraph } from "@/features/matches/GrowingGraph";
 import { Chip } from "@/features/matches/ReasonGroups";
 import { TableTile } from "@/features/meetups/InviteCard";
-import { setMeetupDecision, useMeetupDecisions, type MeetupDecision } from "@/features/meetups/meetup-decisions";
-import { clockAt, dayOf, goingCount, startsIn, tableName } from "@/features/meetups/meetup-format";
+import { decisionOf, setMeetupDecision, useMeetupDecisions, type MeetupDecision } from "@/features/meetups/meetup-decisions";
+import { answers, clockAt, dayOf, sharedOf, startsIn, tableName } from "@/features/meetups/meetup-format";
 import { TableArt } from "@/features/meetups/TableArt";
 import { useTableFeed } from "@/features/meetups/useTableFeed";
 import { fonts, palette } from "@/features/onboarding/theme";
@@ -35,30 +35,30 @@ function Group({ icon, label, children }: { icon: "skill" | "interest"; label: s
 }
 
 function Details({ meetup, decision }: { meetup: Meetup; decision: MeetupDecision | undefined }) {
-  const going = goingCount(meetup);
+  const shared = sharedOf(meetup);
   return (
     <View style={styles.body}>
       <View style={styles.head}>
         <View style={styles.headText}>
           <Text style={styles.time}>{clockAt(meetup, meetup.startsAt)}</Text>
           <Text style={styles.name}>{tableName(meetup)}</Text>
-          <Text style={styles.sub}>{`until ${clockAt(meetup, meetup.endsAt)} · ${going} going`}</Text>
+          <Text style={styles.sub}>{`until ${clockAt(meetup, meetup.endsAt)} · ${meetup.people} invited`}</Text>
         </View>
         <TableTile meetup={meetup} />
       </View>
 
       <View style={styles.tableBox}>
         <View style={styles.tableArt}>
-          <TableArt size={TABLE_ART_SIZE} people={going} />
+          <TableArt size={TABLE_ART_SIZE} people={meetup.people} />
         </View>
         <View style={styles.legend}>
           <Text style={styles.legendText}>you</Text>
-          <Text style={styles.legendText}>{`${going} going · names hidden`}</Text>
+          <Text style={styles.legendText}>{`${answers(meetup)} · names hidden`}</Text>
         </View>
       </View>
 
-      <Group icon="skill" label="What brings you together">
-        <Chip label={meetup.skill ?? "A shared skill"} color={palette.skill} />
+      <Group icon={shared.kind} label="What brings you together">
+        <Chip label={shared.name ?? "A shared skill"} color={palette[shared.kind]} />
       </Group>
       {meetup.topics && meetup.topics.length > 0 && (
         <Group icon="interest" label="Topics to talk about">
@@ -82,8 +82,9 @@ function Details({ meetup, decision }: { meetup: Meetup; decision: MeetupDecisio
         <Text style={[styles.outcome, decision === "NOT_GOING" && styles.outcomeNo]}>{OUTCOME[decision]}</Text>
       ) : (
         <Text style={styles.why}>
-          Braive put you here because everyone at this table knows <Text style={styles.whyBold}>{meetup.skill ?? "the same skill"}</Text>. You see who
-          they are when you sit down and scan each other’s code.
+          {meetup.recommended === false ? "Everyone invited to this table" : "Braive put you here because everyone at this table"}{" "}
+          {shared.kind === "interest" ? "is interested in" : "knows"} <Text style={styles.whyBold}>{shared.name ?? "the same skill"}</Text>.
+          {meetup.recommended === false ? " You were not invited, but you can go while there is a seat." : " You see who they are when you sit down and scan each other’s code."}
         </Text>
       )}
     </View>
@@ -96,9 +97,11 @@ export default function MeetupDetail() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { meetups, loading } = useTableFeed();
+  const others = useOtherMeetups();
   const decisions = useMeetupDecisions();
-  const meetup = meetups.find((m) => m.id === id);
-  const decision = meetup ? decisions[meetup.id] : undefined;
+  // Your own table, or one set up for other people that you opened from "also happening".
+  const meetup = meetups.find((m) => m.id === id) ?? others.find((m) => m.id === id);
+  const decision = meetup ? decisionOf(meetup, decisions) : undefined;
   const back = () => (router.canGoBack() ? router.back() : router.replace(MEETINGS_ROUTE));
 
   return (

@@ -5,12 +5,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/features/home/icons";
 import { useTabBarSpace } from "@/features/home/TabBar";
+import { useOtherMeetups } from "@/features/home/useMeetups";
 import { createMeeting, useMeetings } from "@/features/meeting/meeting-store";
 import { PullToMatch, usePullScroll } from "@/features/matches/PullToMatch";
 import { fonts, palette } from "@/features/onboarding/theme";
 
-import { GoingRow, InviteCard } from "./InviteCard";
-import { useMeetupDecisions } from "./meetup-decisions";
+import { GoingRow, InviteCard, OtherRow } from "./InviteCard";
+import { decisionOf, useMeetupDecisions } from "./meetup-decisions";
 import { hasEnded } from "./meetup-format";
 import { MyMeetings } from "./MyMeetings";
 import { useTableFeed } from "./useTableFeed";
@@ -45,7 +46,7 @@ function Note({ children }: { children: string }) {
   return <Text style={styles.note}>{children}</Text>;
 }
 
-// The Meetings tab: tables Big Brain set up for you (go or not), the ones you're going to,
+// The Meetings tab: tables Big Brain set up for you (go or not), the ones you're going to, the other tables happening,
 // recording a conversation or joining someone else's, and the meetings you recorded or joined.
 export function MeetingsScreen() {
   const insets = useSafeAreaInsets();
@@ -53,11 +54,14 @@ export function MeetingsScreen() {
   const router = useRouter();
   const { meetups, loading, failed, examples, refresh } = useTableFeed();
   const decisions = useMeetupDecisions();
+  const otherTables = useOtherMeetups().filter((meetup) => !hasEnded(meetup));
   const meetings = useMeetings();
   const { scrollY, onScroll } = usePullScroll();
   const upcoming = meetups.filter((meetup) => !hasEnded(meetup));
-  const invites = upcoming.filter((meetup) => !decisions[meetup.id]);
-  const going = upcoming.filter((meetup) => decisions[meetup.id] === "GOING");
+  const invites = upcoming.filter((meetup) => !decisionOf(meetup, decisions));
+  // A table you were not invited to moves up to "going" once you say you'll go.
+  const going = [...upcoming, ...otherTables].filter((meetup) => decisionOf(meetup, decisions) === "GOING");
+  const others = otherTables.filter((meetup) => decisionOf(meetup, decisions) !== "GOING");
 
   function newMeeting() {
     try {
@@ -84,7 +88,7 @@ export function MeetingsScreen() {
 
         {(loading || invites.length > 0 || going.length === 0) && (
           <>
-            <SectionLabel title="tables for you · say if you'll go" count={loading ? undefined : invites.length} />
+            <SectionLabel title="recommended for you · say if you'll go" count={loading ? undefined : invites.length} />
             <View style={styles.cards}>
               {loading && <Note>Looking for your tables…</Note>}
               {examples && <Text style={styles.example}>Example tables. The server has no table for you yet, so a development build shows these to design and build against.</Text>}
@@ -105,6 +109,17 @@ export function MeetingsScreen() {
             <View style={styles.pad}>
               {going.map((meetup) => (
                 <GoingRow key={meetup.id} meetup={meetup} />
+              ))}
+            </View>
+          </>
+        )}
+
+        {others.length > 0 && (
+          <>
+            <SectionLabel title="also happening" count={others.length} />
+            <View style={styles.pad}>
+              {others.map((meetup) => (
+                <OtherRow key={meetup.id} meetup={meetup} />
               ))}
             </View>
           </>

@@ -113,7 +113,7 @@ export default function EventDetail() {
   const { status: bigBrain } = useBigBrainStatus();
   const events = useEvents(bigBrain);
   const event = events.find((e) => e.id === id);
-  const { status, previous, updatedAt, examples } = useEventStatus();
+  const { status, previous, updatedAt, examples, own } = useEventStatus();
   const back = () => (router.canGoBack() ? router.back() : router.replace(EVENTS_ROUTE));
   const hottest = status ? hottestTopic(status) : null;
   const coverHeight = insets.top + COVER_HEIGHT;
@@ -157,7 +157,7 @@ export default function EventDetail() {
               <>
                 <Label title={examples ? "right now · example" : "right now"} hint={updatedText(updatedAt)} />
                 <View style={styles.pad}>
-                  <CounterGrid counters={status.counters} previous={previous} />
+                  <CounterGrid counters={status.counters} previous={previous} own={own} />
                 </View>
                 {hottest && (
                   <View style={styles.hottest}>
@@ -170,7 +170,7 @@ export default function EventDetail() {
                     </View>
                   </View>
                 )}
-                <Label title="what people talk about" hint="sized by interest" />
+                <Label title="what people talk about" hint={own ? "sized by people" : "sized by interest"} />
                 <View style={styles.pad}>
                   <WordChips words={status.topics} color={palette.interest} />
                 </View>
