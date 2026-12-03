@@ -14,7 +14,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const COPY: Record<Mode, { submit: string; switchPrompt: string; switchAction: string }> = {
   create: { submit: "Create account", switchPrompt: "Already have an account?", switchAction: "Sign in" },
-  signIn: { submit: "Sign in", switchPrompt: "New to Big Brain?", switchAction: "Create an account" },
+  signIn: { submit: "Sign in", switchPrompt: "New to Braive?", switchAction: "Create an account" },
 };
 
 function validate(mode: Mode, fields: Fields): string | null {

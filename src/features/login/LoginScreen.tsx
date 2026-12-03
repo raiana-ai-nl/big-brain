@@ -77,9 +77,9 @@ export function LoginScreen() {
           <Text style={styles.count}>{counts.entities}</Text> entities ·{" "}
           <Text style={styles.count}>{counts.relationships}</Text> relationships
         </Text>
-        <Text style={styles.wordmark}>Big Brain</Text>
+        <Text style={styles.wordmark}>Braive</Text>
         <Text style={styles.tagline}>
-          Join Big Brain and meet the people worth meeting here.
+          Join Braive and meet the people worth meeting here.
         </Text>
         <AuthForm />
       </View>

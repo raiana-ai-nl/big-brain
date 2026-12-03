@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { STORIES } from "./stories";
+import { markStoriesSeen } from "./stories-seen";
 import { StoryPlayer } from "./StoryPlayer";
 import { palette } from "./theme";
 import { useOnboardingFonts } from "./useOnboardingFonts";
@@ -16,7 +17,10 @@ export function OnboardingStories() {
   const [index, setIndex] = useState(0);
   const [run, setRun] = useState(0);
 
-  const finish = useCallback(() => router.replace(LOGIN_ROUTE), [router]);
+  const finish = useCallback(() => {
+    markStoriesSeen();
+    router.replace(LOGIN_ROUTE);
+  }, [router]);
 
   const next = useCallback(() => {
     if (index === STORIES.length - 1) {

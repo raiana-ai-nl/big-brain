@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { usePendingSync } from "@/features/big-brain/pending-sync";
+import { usePendingSync } from "@/features/braive/pending-sync";
 import type { BigBrainEvent } from "@/features/home/events";
 import { Icon } from "@/features/home/icons";
 import { useEvents } from "@/features/home/useEvents";
@@ -33,12 +33,12 @@ export function SyncBanner() {
     <View style={styles.banner}>
       <View style={styles.head}>
         <View style={styles.dot} />
-        <Text style={styles.title}>Changes not on the Big Brain yet</Text>
+        <Text style={styles.title}>Changes not on Braive yet</Text>
       </View>
       <Text style={styles.body}>They’re saved on your phone. Sync so your matches and tables use your new graph.</Text>
       <Pressable style={styles.button} onPress={onSync} accessibilityRole="button">
         <Icon name="network" size={16} color={palette.surface} />
-        <Text style={styles.buttonText}>Sync to Big Brain</Text>
+        <Text style={styles.buttonText}>Sync to Braive</Text>
       </Pressable>
       <SyncChooser events={choosing ? events : null} onPick={syncTo} onCancel={() => setChoosing(false)} />
     </View>

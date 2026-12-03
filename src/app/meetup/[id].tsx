@@ -82,7 +82,7 @@ function Details({ meetup, decision }: { meetup: Meetup; decision: MeetupDecisio
         <Text style={[styles.outcome, decision === "NOT_GOING" && styles.outcomeNo]}>{OUTCOME[decision]}</Text>
       ) : (
         <Text style={styles.why}>
-          {meetup.recommended === false ? "Everyone invited to this table" : "Big Brain put you here because everyone at this table"}{" "}
+          {meetup.recommended === false ? "Everyone invited to this table" : "Braive put you here because everyone at this table"}{" "}
           {shared.kind === "interest" ? "is interested in" : "knows"} <Text style={styles.whyBold}>{shared.name ?? "the same skill"}</Text>.
           {meetup.recommended === false ? " You were not invited, but you can go while there is a seat." : " You see who they are when you sit down and scan each other’s code."}
         </Text>

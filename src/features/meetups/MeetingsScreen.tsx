@@ -94,7 +94,7 @@ export function MeetingsScreen() {
               {examples && <Text style={styles.example}>Example tables. The server has no table for you yet, so a development build shows these to design and build against.</Text>}
               {!loading && failed && meetups.length === 0 && <Note>Join the event Wi‑Fi to see your tables.</Note>}
               {!loading && !failed && invites.length === 0 && going.length === 0 && (
-                <Note>No table yet. Big Brain puts you at one with people who share a skill, and you get a notification.</Note>
+                <Note>No table yet. Braive puts you at one with people who share a skill, and you get a notification.</Note>
               )}
               {invites.map((meetup) => (
                 <InviteCard key={meetup.id} meetup={meetup} />

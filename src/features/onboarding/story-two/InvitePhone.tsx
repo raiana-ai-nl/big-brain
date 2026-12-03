@@ -67,7 +67,7 @@ function JoinButton({ time }: TimeProps) {
       <Animated.View style={[styles.join, button]}>
         <Animated.View style={[styles.ripple, ripple]} />
         <Animated.View style={[styles.label, ask]}>
-          <Text style={styles.joinText}>Join the Big Brain</Text>
+          <Text style={styles.joinText}>Join Braive</Text>
         </Animated.View>
         <Animated.View style={[styles.label, done]}>
           <Text style={styles.joinText}>✓ Joined</Text>
@@ -123,7 +123,7 @@ export function InvitePhone({ time }: TimeProps) {
           <Text style={styles.title}>{"You're at the Raiana Event"}</Text>
         </Reveal>
         <Reveal time={time} order={2}>
-          <Text style={styles.body}>{"Join the Big Brain, the shared graph of everyone here, and we'll suggest people you should meet."}</Text>
+          <Text style={styles.body}>{"Join Braive, the shared graph of everyone here, and we'll suggest people you should meet."}</Text>
         </Reveal>
         <Reveal time={time} order={3}>
           <View style={styles.people}>

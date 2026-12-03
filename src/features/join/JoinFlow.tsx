@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 
-import { joinBigBrain } from "@/features/big-brain/device";
-import { syncGraph } from "@/features/big-brain/sync";
+import { joinBigBrain } from "@/features/braive/device";
+import { syncGraph } from "@/features/braive/sync";
 import type { DashboardGraph } from "@/features/dashboard/load-graph";
 import { cue } from "@/features/onboarding/story-clock";
 import { fonts, palette } from "@/features/onboarding/theme";
@@ -19,9 +19,9 @@ type JoinFlowProps = { graph: DashboardGraph; anonId: string; title?: string; on
 type Outcome = { status: "pending" } | { status: "ok" } | { status: "failed"; message: string };
 
 const NAME_GAP = 10;
-const DEFAULT_TITLE = "Joining the Big Brain";
+const DEFAULT_TITLE = "Joining Braive";
 const JOIN_TIMEOUT_MS = 15000;
-const TIMEOUT_MESSAGE = "The Big Brain didn't answer. Check that this phone is on the event's network and try again.";
+const TIMEOUT_MESSAGE = "Braive didn't answer. Check that this phone is on the event's network and try again.";
 const NAME_WIDTH = 200;
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -102,7 +102,7 @@ function JoinRun({ graph, anonId, title = DEFAULT_TITLE, onClose, onRetry }: Joi
       <View style={styles.bottom}>
         {failed ? (
           <View style={styles.failure}>
-            <Text style={styles.failureTitle}>{"We couldn't reach the Big Brain"}</Text>
+            <Text style={styles.failureTitle}>{"We couldn't reach Braive"}</Text>
             <Text style={styles.failureBody}>{outcome.message}</Text>
             <Pressable style={styles.primary} onPress={onRetry} accessibilityRole="button">
               <Text style={styles.primaryText}>Try again</Text>
@@ -121,7 +121,7 @@ function JoinRun({ graph, anonId, title = DEFAULT_TITLE, onClose, onRetry }: Joi
           <Animated.View style={[styles.result, resultStyle]} pointerEvents={finished ? "auto" : "none"}>
             <View style={styles.resultHead}>
               <Check />
-              <Text style={styles.resultTitle}>{"You're in the Big Brain"}</Text>
+              <Text style={styles.resultTitle}>{"You're in Braive"}</Text>
             </View>
             <Text style={styles.resultBody}>
               {"Our agents now compare your graph with everyone here. We'll send you a notification when there's someone worth meeting, so your network grows."}

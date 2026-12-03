@@ -1,4 +1,4 @@
-import type { SyncGraph } from "@/features/big-brain/sync";
+import type { SyncGraph } from "@/features/braive/sync";
 
 import type { Statement } from "../../../modules/relate-store";
 

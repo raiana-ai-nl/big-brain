@@ -72,7 +72,7 @@ function Published({ meeting }: { meeting: Meeting }) {
   if (meeting.publishStatus === "failed") {
     return (
       <View style={styles.topicsNote}>
-        <Text style={[styles.note, styles.failed]}>Could not add the meeting to Big Brain: {meeting.publishError}</Text>
+        <Text style={[styles.note, styles.failed]}>Could not add the meeting to Braive: {meeting.publishError}</Text>
         <Pressable onPress={() => retryPublishMeeting(meeting.id)} style={styles.button} accessibilityRole="button">
           <Text style={styles.buttonText}>Sync again</Text>
         </Pressable>
@@ -82,8 +82,8 @@ function Published({ meeting }: { meeting: Meeting }) {
   return (
     <Text style={styles.note}>
       {meeting.publishStatus === "done"
-        ? "Topics added to your interests and synced with Big Brain."
-        : "Adding the meeting to your graph and Big Brain…"}
+        ? "Topics added to your interests and synced with Braive."
+        : "Adding the meeting to your graph and Braive…"}
     </Text>
   );
 }

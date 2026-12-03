@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { usePendingSync } from "@/features/big-brain/pending-sync";
+import { usePendingSync } from "@/features/braive/pending-sync";
 import type { BigBrainStatus } from "@/features/join/useBigBrainStatus";
 import { fonts, palette } from "@/features/onboarding/theme";
 
@@ -39,7 +39,7 @@ export function StatusPill({ event, status, onJoin }: { event: BigBrainEvent; st
     );
   }
   const online = status === "online";
-  const label = !online ? "Join the event Wi‑Fi" : syncPending ? "Sync your changes" : "Join the Big Brain";
+  const label = !online ? "Join the event Wi‑Fi" : syncPending ? "Sync your changes" : "Join Braive";
   return (
     <Pressable onPress={() => onJoin(online && syncPending)} style={[styles.pill, online ? styles.pillJoin : styles.pillWifi]} accessibilityRole="button">
       <Icon name={online ? "network" : "wifi"} size={14} color={online ? palette.surface : palette.ink} />
