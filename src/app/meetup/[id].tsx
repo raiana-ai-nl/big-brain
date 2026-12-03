@@ -1,0 +1,167 @@
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { DuoIcon, Icon } from "@/features/home/icons";
+import type { Meetup } from "@/features/home/useMeetups";
+import { DecisionButtons } from "@/features/matches/DecisionButtons";
+import { GrowingGraph } from "@/features/matches/GrowingGraph";
+import { Chip } from "@/features/matches/ReasonGroups";
+import { TableTile } from "@/features/meetups/InviteCard";
+import { setMeetupDecision, useMeetupDecisions, type MeetupDecision } from "@/features/meetups/meetup-decisions";
+import { clockAt, dayOf, goingCount, startsIn, tableName } from "@/features/meetups/meetup-format";
+import { TableArt } from "@/features/meetups/TableArt";
+import { useTableFeed } from "@/features/meetups/useTableFeed";
+import { fonts, palette } from "@/features/onboarding/theme";
+
+const MEETINGS_ROUTE = "/meetings";
+const TABLE_ART_SIZE = 200;
+
+const OUTCOME: Record<MeetupDecision, string> = {
+  GOING: "You're going. Be there a few minutes early, and scan each other's code when you sit down.",
+  NOT_GOING: "You said you won't go. Change your mind any time before it starts.",
+};
+
+function Group({ icon, label, children }: { icon: "skill" | "interest"; label: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.group}>
+      <View style={styles.groupHead}>
+        <DuoIcon name={icon} size={30} />
+        <Text style={styles.groupLabel}>{label}</Text>
+      </View>
+      <View style={styles.chips}>{children}</View>
+    </View>
+  );
+}
+
+function Details({ meetup, decision }: { meetup: Meetup; decision: MeetupDecision | undefined }) {
+  const going = goingCount(meetup);
+  return (
+    <View style={styles.body}>
+      <View style={styles.head}>
+        <View style={styles.headText}>
+          <Text style={styles.time}>{clockAt(meetup, meetup.startsAt)}</Text>
+          <Text style={styles.name}>{tableName(meetup)}</Text>
+          <Text style={styles.sub}>{`until ${clockAt(meetup, meetup.endsAt)} · ${going} going`}</Text>
+        </View>
+        <TableTile meetup={meetup} />
+      </View>
+
+      <View style={styles.tableBox}>
+        <View style={styles.tableArt}>
+          <TableArt size={TABLE_ART_SIZE} people={going} />
+        </View>
+        <View style={styles.legend}>
+          <Text style={styles.legendText}>you</Text>
+          <Text style={styles.legendText}>{`${going} going · names hidden`}</Text>
+        </View>
+      </View>
+
+      <Group icon="skill" label="What brings you together">
+        <Chip label={meetup.skill ?? "A shared skill"} color={palette.skill} />
+      </Group>
+      {meetup.topics && meetup.topics.length > 0 && (
+        <Group icon="interest" label="Topics to talk about">
+          {meetup.topics.map((topic) => (
+            <Chip key={topic} label={topic} color={palette.interest} />
+          ))}
+        </Group>
+      )}
+
+      <View style={styles.where}>
+        <View style={styles.pin}>
+          <Icon name="pin" size={18} color={palette.company} />
+        </View>
+        <View style={styles.whereText}>
+          <Text style={styles.room}>{meetup.room}</Text>
+          <Text style={styles.venue}>{`${meetup.venue} · ${dayOf(meetup)}`}</Text>
+        </View>
+      </View>
+
+      {decision ? (
+        <Text style={[styles.outcome, decision === "NOT_GOING" && styles.outcomeNo]}>{OUTCOME[decision]}</Text>
+      ) : (
+        <Text style={styles.why}>
+          Braive put you here because everyone at this table knows <Text style={styles.whyBold}>{meetup.skill ?? "the same skill"}</Text>. You see who
+          they are when you sit down and scan each other’s code.
+        </Text>
+      )}
+    </View>
+  );
+}
+
+// One table Big Brain set up for you: when and where, who's going, why you, and go or not. Opened from a card or its notification.
+export default function MeetupDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { meetups, loading } = useTableFeed();
+  const decisions = useMeetupDecisions();
+  const meetup = meetups.find((m) => m.id === id);
+  const decision = meetup ? decisions[meetup.id] : undefined;
+  const back = () => (router.canGoBack() ? router.back() : router.replace(MEETINGS_ROUTE));
+
+  return (
+    <View style={styles.screen}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 100 }}>
+        <View style={styles.topRow}>
+          <Pressable onPress={back} style={styles.back} hitSlop={10} accessibilityRole="button" accessibilityLabel="Back to meetings">
+            <View style={styles.flip}>
+              <Icon name="chevron" size={16} />
+            </View>
+            <Text style={styles.backText}>Meetings</Text>
+          </Pressable>
+          {meetup && <Text style={styles.when}>{startsIn(meetup)}</Text>}
+        </View>
+        {loading && (
+          <View style={styles.loading}>
+            <GrowingGraph size={64} />
+          </View>
+        )}
+        {!loading && !meetup && <Text style={styles.missing}>This table is no longer in your list.</Text>}
+        {meetup && <Details meetup={meetup} decision={decision} />}
+      </ScrollView>
+      {meetup && (
+        <View style={[styles.actions, { paddingBottom: insets.bottom + 12 }]}>
+          <DecisionButtons onDecide={(yes) => setMeetupDecision(meetup.id, yes ? "GOING" : "NOT_GOING")} tall no="Not going" yes="I'll go" />
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: palette.surface },
+  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 22, height: 36 },
+  back: { flexDirection: "row", alignItems: "center", gap: 4 },
+  flip: { transform: [{ scaleX: -1 }] },
+  backText: { fontFamily: fonts.bodyMedium, fontSize: 15, color: palette.ink },
+  when: { fontFamily: fonts.mono, fontSize: 12, color: palette.muted },
+  loading: { alignItems: "center", marginTop: 80 },
+  missing: { margin: 22, fontFamily: fonts.body, fontSize: 14, color: palette.muted },
+  body: { paddingHorizontal: 22, gap: 16, marginTop: 10 },
+  head: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 },
+  headText: { flex: 1 },
+  time: { fontFamily: fonts.display, fontSize: 54, lineHeight: 56, letterSpacing: -2, color: palette.ink },
+  name: { fontFamily: fonts.display, fontSize: 18, color: palette.ink, marginTop: 2 },
+  sub: { fontFamily: fonts.mono, fontSize: 12, color: palette.muted, marginTop: 6 },
+  tableBox: { backgroundColor: "#f1f3f7", borderRadius: 22, paddingTop: 6, paddingBottom: 10, paddingHorizontal: 12 },
+  tableArt: { alignItems: "center" },
+  legend: { flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 4 },
+  legendText: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted },
+  group: { gap: 6 },
+  groupHead: { flexDirection: "row", alignItems: "center", gap: 8 },
+  groupLabel: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  where: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderColor: palette.line, borderRadius: 18, padding: 14, backgroundColor: "#ffffff" },
+  pin: { width: 36, height: 36, borderRadius: 12, backgroundColor: "#fbeedd", alignItems: "center", justifyContent: "center" },
+  whereText: { flex: 1, gap: 2 },
+  room: { fontFamily: fonts.bodySemibold, fontSize: 15, color: palette.ink },
+  venue: { fontFamily: fonts.body, fontSize: 12.5, color: palette.muted },
+  why: { backgroundColor: "#f1f3f7", borderRadius: 16, padding: 14, fontFamily: fonts.body, fontSize: 13.5, lineHeight: 20, color: palette.inkSoft },
+  whyBold: { fontFamily: fonts.bodySemibold, color: palette.ink },
+  outcome: { backgroundColor: palette.accentSoft, borderRadius: 16, padding: 14, fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: palette.ink },
+  outcomeNo: { backgroundColor: "#f1f3f7", color: palette.inkSoft },
+  actions: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 22, paddingTop: 12, backgroundColor: "rgba(251, 251, 253, 0.94)", borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.line },
+});

@@ -1,11 +1,12 @@
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { usePendingSync } from "@/features/braive/pending-sync";
 import type { BigBrainStatus } from "@/features/join/useBigBrainStatus";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 import { EventCover } from "./EventCover";
-import { EVENTS, type BigBrainEvent } from "./events";
+import type { BigBrainEvent } from "./events";
 import { Icon } from "./icons";
 
 const CARD_WIDTH = 236;
@@ -28,7 +29,8 @@ function when(event: BigBrainEvent): string {
   return `${day} · ${event.city}`;
 }
 
-function StatusPill({ event, status, onJoin }: { event: BigBrainEvent; status: BigBrainStatus; onJoin: () => void }) {
+export function StatusPill({ event, status, onJoin }: { event: BigBrainEvent; status: BigBrainStatus; onJoin: (sync: boolean) => void }) {
+  const syncPending = usePendingSync() !== null;
   if (!event.live) {
     return (
       <View style={[styles.pill, styles.pillMuted]}>
@@ -37,10 +39,12 @@ function StatusPill({ event, status, onJoin }: { event: BigBrainEvent; status: B
     );
   }
   const online = status === "online";
+  const label = !online ? "Join the event Wi‑Fi" : syncPending ? "Sync your changes" : "Join Braive";
   return (
-    <Pressable onPress={onJoin} style={[styles.pill, online ? styles.pillJoin : styles.pillWifi]} accessibilityRole="button">
+    <Pressable onPress={() => onJoin(online && syncPending)} style={[styles.pill, online ? styles.pillJoin : styles.pillWifi]} accessibilityRole="button">
       <Icon name={online ? "network" : "wifi"} size={14} color={online ? palette.surface : palette.ink} />
-      <Text style={[styles.pillText, online && styles.pillJoinText]}>{online ? "Join the Big Brain" : "Join the event Wi‑Fi"}</Text>
+      <Text style={[styles.pillText, online && styles.pillJoinText]}>{label}</Text>
+      {online && syncPending && <View style={styles.badge} accessibilityLabel="Changes to sync" />}
     </Pressable>
   );
 }
@@ -60,7 +64,7 @@ function EventCard({ event, status }: { event: BigBrainEvent; status: BigBrainSt
           <Icon name="qr" size={18} />
         </Pressable>
         <View style={styles.foot}>
-          <StatusPill event={event} status={status} onJoin={() => router.push(JOIN_ROUTE)} />
+          <StatusPill event={event} status={status} onJoin={(sync) => router.push({ pathname: JOIN_ROUTE, params: sync ? { event: event.name, sync: "1" } : { event: event.name } })} />
           <View style={styles.people}>
             <Icon name="matches" size={15} color={palette.surface} />
             <Text style={styles.peopleText}>{event.people}</Text>
@@ -74,10 +78,10 @@ function EventCard({ event, status }: { event: BigBrainEvent; status: BigBrainSt
 }
 
 // "Your events": tall swipeable cards with the event's cover, its date, your code and the Big Brain status.
-export function EventCards({ status }: { status: BigBrainStatus }) {
+export function EventCards({ events, status }: { events: BigBrainEvent[]; status: BigBrainStatus }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} snapToInterval={CARD_WIDTH + 14} decelerationRate="fast">
-      {EVENTS.map((event) => (
+      {events.map((event) => (
         <EventCard key={event.id} event={event} status={status} />
       ))}
     </ScrollView>
@@ -99,6 +103,7 @@ const styles = StyleSheet.create({
   pillMuted: { backgroundColor: "rgba(251, 251, 253, 0.7)" },
   pillText: { fontFamily: fonts.bodySemibold, fontSize: 12, color: palette.ink },
   pillJoinText: { color: palette.surface },
+  badge: { position: "absolute", top: -3, right: -3, width: 11, height: 11, borderRadius: 6, backgroundColor: palette.alert, borderWidth: 2, borderColor: "#ffffff" },
   pillMutedText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: palette.inkSoft },
   people: { flexDirection: "row", alignItems: "center", gap: 5 },
   peopleText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: palette.surface },

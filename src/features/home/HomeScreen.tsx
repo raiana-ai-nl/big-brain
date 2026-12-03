@@ -11,7 +11,6 @@ import { PullToMatch, usePullScroll } from "@/features/matches/PullToMatch";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 import { EventCards } from "./EventCards";
-import { CURRENT_EVENT } from "./events";
 import { GraphStrip } from "./GraphStrip";
 import { Icon } from "./icons";
 import { MatchCards } from "./MatchCards";
@@ -19,6 +18,7 @@ import { MeetingList } from "./MeetingList";
 import { MeetupCards } from "./MeetupCards";
 import { useTabBarSpace } from "./TabBar";
 import { useMatches } from "./useMatches";
+import { currentEvent, useEvents } from "./useEvents";
 import { useMeetups } from "./useMeetups";
 
 const MY_CODE_ROUTE = "/my-code";
@@ -75,6 +75,8 @@ export function HomeScreen({ graph }: { graph: DashboardGraph }) {
   const bottomSpace = useTabBarSpace();
   const router = useRouter();
   const { status, checkNow } = useBigBrainStatus();
+  const events = useEvents(status);
+  const city = currentEvent(events)?.city;
   const { toReview, accepted, loading, failed, refreshing, refresh, decide } = useMatches();
   const meetups = useMeetups();
   const now = new Date();
@@ -97,7 +99,7 @@ export function HomeScreen({ graph }: { graph: DashboardGraph }) {
           <View style={styles.topRow}>
             <Text
               style={styles.date}
-            >{`${HEADER_DATE.format(now).toLowerCase()} · ${CURRENT_EVENT.city.toLowerCase()}`}</Text>
+            >{[HEADER_DATE.format(now), city].filter(Boolean).join(" · ").toLowerCase()}</Text>
             <Pressable
               style={styles.code}
               onPress={() => router.push(MY_CODE_ROUTE)}
@@ -115,7 +117,7 @@ export function HomeScreen({ graph }: { graph: DashboardGraph }) {
         </View>
 
         <Section title="Your events">
-          <EventCards status={status} />
+          <EventCards events={events} status={status} />
         </Section>
 
         {meetups.length > 0 && (

@@ -3,7 +3,6 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native"
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { CURRENT_EVENT } from "@/features/home/events";
 import { useTabBarSpace } from "@/features/home/TabBar";
 import { useMatches } from "@/features/home/useMatches";
 import { fonts, palette } from "@/features/onboarding/theme";
@@ -66,7 +65,7 @@ export function MatchesScreen() {
       >
         <View style={styles.pad}>
           <Text style={styles.title}>Matches</Text>
-          <Text style={styles.sum}>{`newest first · ${CURRENT_EVENT.name}`}</Text>
+          <Text style={styles.sum}>newest first</Text>
           <Segment pane={pane} counts={loading ? null : counts} onChange={setPane} />
         </View>
 

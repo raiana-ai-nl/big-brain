@@ -2,6 +2,8 @@ import { bigBrain } from "@/lib/big-brain-api";
 
 import { transaction, type Row } from "../../../modules/relate-store";
 
+import { markGraphSynced } from "./pending-sync";
+
 type Properties = Record<string, unknown>;
 export type SyncGraph = {
   nodes: { id: string; labels: string[]; properties: Properties }[];
@@ -78,9 +80,10 @@ export async function exportGraph(): Promise<SyncGraph> {
 }
 
 // Pushes the phone's graph to Big Brain. Safe to repeat: what the server already has is counted as unchanged.
+// A push carries the whole graph, so it also clears the "changes to sync" badge.
 export async function syncGraph(deviceId: string): Promise<SyncResult> {
   const now = Date.now();
-  return bigBrain<SyncResult>("POST", "/sync/push", {
+  const result = await bigBrain<SyncResult>("POST", "/sync/push", {
     deviceId,
     batchId: `profile-${now}`,
     sequence: now,
@@ -88,4 +91,6 @@ export async function syncGraph(deviceId: string): Promise<SyncResult> {
     ...(await exportGraph()),
     source: { app: "big-brain-ios" },
   });
+  markGraphSynced();
+  return result;
 }

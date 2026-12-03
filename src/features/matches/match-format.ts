@@ -27,6 +27,11 @@ export function ago(iso: string, now = Date.now()): string {
   return DAY.format(new Date(iso));
 }
 
+// When the match was made and, if known, at which event: "5 min ago · Raiana Summit".
+export function whenAndWhere(match: Match): string {
+  return match.event ? `${ago(match.createdAt)} · ${match.event.name}` : ago(match.createdAt);
+}
+
 function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }

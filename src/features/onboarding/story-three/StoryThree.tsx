@@ -27,7 +27,7 @@ export function StoryThree({ time }: StoryContentProps) {
         <RevealTitle text="Agents find your matches" time={time} start={CUE.headline} />
       </View>
       <Animated.Text style={[styles.subtitle, subtitle]}>
-        {"While you're at the event, Big Brain agents explore the graph and tell you who to meet, and where."}
+        {"While you're at the event, Braive agents explore the graph and tell you who to meet, and where."}
       </Animated.Text>
       <View style={styles.stage} onLayout={onLayout}>
         {size && <MatchCanvas time={time} width={size.width} height={size.height} />}
@@ -38,7 +38,7 @@ export function StoryThree({ time }: StoryContentProps) {
         enterAt={CUE.notice}
         secureAt={CUE.secure}
         strong="Agents only see IDs and links."
-        body="Names stay off the Big Brain, even when you match."
+        body="Names stay off Braive, even when you match."
       />
     </View>
   );

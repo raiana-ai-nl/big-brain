@@ -15,6 +15,7 @@ export const palette = {
   school: "#c4477b",
   interest: "#7b5cc4",
   interestSoft: "#ece6f8",
+  alert: "#e0475b",
 } as const;
 
 export const fonts = {

@@ -3,8 +3,9 @@ import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { deviceId } from "@/features/big-brain/device";
-import { watchMatchPushes } from "@/features/big-brain/push";
+import { deviceId } from "@/features/braive/device";
+import { usePendingSync } from "@/features/braive/pending-sync";
+import { watchMatchPushes } from "@/features/braive/push";
 import { TabBar, TabButton, TABS } from "@/features/home/TabBar";
 import { useOwnGraph } from "@/features/home/useOwnGraph";
 import { palette } from "@/features/onboarding/theme";
@@ -14,9 +15,10 @@ import { useAuthSession } from "@/lib/useAuthSession";
 const LOGIN_ROUTE = "/login";
 const BUILD_GRAPH_ROUTE = "/build-graph";
 
-// While signed in, tell Big Brain about every match push this phone receives; tapping one opens that match.
-const MESSAGE_EVENT = "MATCH_MESSAGE";
+const SYNC_BADGE_TAB = "me";
+const PUSH_ROUTES = { match: "/match/[id]", chat: "/chat/[id]", meetup: "/meetup/[id]" } as const;
 
+// While signed in, tell Big Brain about every match and meetup push this phone receives; tapping one opens the match, its chat or the meetup.
 function useMatchPushes(uid: string | undefined) {
   const router = useRouter();
   useEffect(() => {
@@ -25,7 +27,7 @@ function useMatchPushes(uid: string | undefined) {
     let active = true;
     deviceId()
       .then((id) => {
-        if (active) stop = watchMatchPushes(id, (matchId, event) => router.push({ pathname: event === MESSAGE_EVENT ? "/chat/[id]" : "/match/[id]", params: { id: matchId } }));
+        if (active) stop = watchMatchPushes(id, (target) => router.push({ pathname: PUSH_ROUTES[target.kind], params: { id: target.id } }));
       })
       .catch(() => {});
     return () => {
@@ -41,6 +43,7 @@ export default function TabsLayout() {
   const { user, isLoading } = useAuthSession();
   const graph = useOwnGraph();
   useMatchPushes(user?.uid);
+  const syncPending = usePendingSync() !== null;
 
   if (!isLoading && !user) return <Redirect href={LOGIN_ROUTE} />;
   if (graph === null) return <Redirect href={BUILD_GRAPH_ROUTE} />;
@@ -54,7 +57,7 @@ export default function TabsLayout() {
         <TabBar>
           {TABS.map((tab) => (
             <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-              <TabButton label={tab.label} icon={tab.icon} />
+              <TabButton label={tab.label} icon={tab.icon} badge={tab.name === SYNC_BADGE_TAB && syncPending} />
             </TabTrigger>
           ))}
         </TabBar>

@@ -1,5 +1,5 @@
 import { transaction, type Row } from "../../modules/relate-store";
-import { OWN_PERSON } from "./own-graph";
+import { OWN_PERSON, readOwnGraph } from "./own-graph";
 import { nameKey, ownSkillsStatement, unlinkedNodesStatement } from "./profile-graph";
 import type { Profile, ProfileExtras } from "./types";
 
@@ -34,7 +34,7 @@ const names = (rows: Row[]): string[] => rows.map((row) => text(row.name)).filte
 
 // This phone's own profile as the Me tab shows it, or null before onboarding saved one.
 export async function loadMyProfile(): Promise<MyProfile | null> {
-  const [people, roles, studies, languages, skills, interests, goals] = await transaction([
+  const [people, roles, studies, languages, skills, interests, goals] = await readOwnGraph([
     { cypher: `${OWN_PERSON} RETURN p.id AS id, p.name AS name, p.headline AS headline, p.pdfReadAt AS pdfReadAt` },
     {
       cypher: `${OWN_PERSON} MATCH (p)-[:HELD]->(r:Role) OPTIONAL MATCH (r)-[:AT]->(c:Company)

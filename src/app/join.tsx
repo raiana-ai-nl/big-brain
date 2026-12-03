@@ -62,7 +62,7 @@ export default function Join() {
           style={styles.button}
           accessibilityRole="button"
         >
-          <Text style={styles.buttonText}>{user ? "Go to Big Brain" : "Sign in"}</Text>
+          <Text style={styles.buttonText}>{user ? "Go to Braive" : "Sign in"}</Text>
         </Pressable>
       )}
     </View>

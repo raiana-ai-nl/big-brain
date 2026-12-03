@@ -9,11 +9,11 @@ const BASE_URL = process.env.EXPO_PUBLIC_BIG_BRAIN_URL ?? "https://raiana-bigbra
 
 type ApiError = { code?: string; message?: string };
 
-const UNREACHABLE = `Cannot reach Big Brain at ${BASE_URL}. Is this phone on the same network, and does it trust the server's CA?`;
+const UNREACHABLE = `Cannot reach Braive at ${BASE_URL}. Is this phone on the same network, and does it trust the server's CA?`;
 
 async function bearer(): Promise<string> {
   const user = auth.currentUser;
-  if (!user) throw new Error("Sign in before talking to Big Brain");
+  if (!user) throw new Error("Sign in before talking to Braive");
   return `Bearer ${await getIdToken(user)}`;
 }
 
@@ -60,7 +60,7 @@ export async function bigBrainUpload<T>(path: string, file: File, contentType: s
   try {
     json = JSON.parse(result.body) as T & ApiError;
   } catch {
-    throw new Error(`${result.status}: unexpected answer from Big Brain`);
+    throw new Error(`${result.status}: unexpected answer from Braive`);
   }
   if (result.status < 200 || result.status >= 300) throw failure(result.status, json);
   return json;
@@ -77,6 +77,24 @@ export async function isBigBrainReachable(timeoutMs: number): Promise<boolean> {
     return response.ok;
   } catch {
     return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const PUBLIC_TIMEOUT_MS = 8000;
+
+// GETs one of Big Brain's open endpoints (no sign-in, aggregate data only), such as the live event status.
+export async function bigBrainPublic<T>(path: string): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PUBLIC_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${BASE_URL}${path}`, { signal: controller.signal });
+    if (!response.ok) throw new Error(`${response.status}: Braive did not answer ${path}`);
+    return (await response.json()) as T;
+  } catch (error) {
+    if (error instanceof Error && /^\d{3}:/.test(error.message)) throw error;
+    throw new Error(UNREACHABLE);
   } finally {
     clearTimeout(timer);
   }
