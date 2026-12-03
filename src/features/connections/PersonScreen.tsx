@@ -1,4 +1,5 @@
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -8,6 +9,7 @@ import { fonts, palette } from "@/features/onboarding/theme";
 
 import { firstName, initialsOf, linkedinHref, removeConnection, type Connection, type ThirdPartyInterest } from "./connections";
 import type { CommonKind, Comparison } from "./in-common";
+import { MeetingsTogether } from "./MeetingsTogether";
 import { SideBySide } from "./SideBySide";
 import { usePerson } from "./usePerson";
 
@@ -24,6 +26,31 @@ function actionsFor(connection: Connection, chat: (() => void) | null): Action[]
   if (connection.linkedinUrl) actions.push({ label: "LinkedIn", icon: "linkedin", onPress: () => void Linking.openURL(linkedinHref(connection.linkedinUrl!)) });
   if (chat) actions.push({ label: "Chat", icon: "chat", onPress: chat });
   return actions;
+}
+
+const ABOUT_LINES = 2;
+// Shorter than this fits in the collapsed box, so it needs no "See more".
+const ABOUT_SHORT_CHARS = 90;
+
+// Their bio in a grey box: the first few lines, and "See more" for the rest.
+function About({ summary }: { summary: string }) {
+  const [open, setOpen] = useState(false);
+  const long = summary.length > ABOUT_SHORT_CHARS;
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>About</Text>
+      <View style={styles.aboutBox}>
+        <Text style={styles.about} numberOfLines={open || !long ? undefined : ABOUT_LINES}>
+          {summary}
+        </Text>
+        {long && (
+          <Pressable onPress={() => setOpen((o) => !o)} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.seeMore}>{open ? "See less" : "See more"}</Text>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
 }
 
 function InCommon({ comparison }: { comparison: Comparison }) {
@@ -183,12 +210,8 @@ export function PersonScreen({ id }: { id: string }) {
       {comparison && <InCommon comparison={comparison} />}
       <FromTheirNetwork them={them} interests={thirdParty} />
 
-      {connection.summary && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>About</Text>
-          <Text style={styles.about}>{connection.summary}</Text>
-        </View>
-      )}
+      {connection.summary && <About summary={connection.summary} />}
+      <MeetingsTogether connection={connection} />
       <Contact connection={connection} />
       <View style={styles.private}>
         <Icon name="lock" size={14} color={palette.accent} />
@@ -241,7 +264,9 @@ const styles = StyleSheet.create({
   remove: { alignSelf: "center", marginTop: 18, paddingVertical: 10, paddingHorizontal: 16 },
   removePressed: { opacity: 0.6 },
   removeText: { fontFamily: fonts.bodyMedium, fontSize: 13.5, color: palette.school },
-  about: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 21, color: palette.inkSoft },
+  aboutBox: { gap: 8, borderRadius: 16, backgroundColor: "#f1f3f7", paddingVertical: 12, paddingHorizontal: 14 },
+  about: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 20, color: palette.inkSoft },
+  seeMore: { fontFamily: fonts.bodySemibold, fontSize: 13, color: palette.person },
   contact: { borderRadius: 16, borderWidth: 1, borderColor: palette.line, backgroundColor: "#ffffff" },
   contactRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 14 },
   contactText: { flex: 1 },

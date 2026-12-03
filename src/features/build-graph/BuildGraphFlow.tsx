@@ -13,6 +13,7 @@ import { saveProfile } from "@/linkedin/profile-graph";
 import type { Profile, ProfileExtras } from "@/linkedin/types";
 
 import { EditStep } from "./edit/EditStep";
+import { skipGraph } from "./graph-skip";
 import { addedSkills, readyToSave } from "./profile-edits";
 import { UploadStep } from "./UploadStep";
 
@@ -81,6 +82,11 @@ export function BuildGraphFlow() {
     setStep("upload");
   };
 
+  const skip = () => {
+    if (user) skipGraph(user.uid);
+    router.replace(HOME_ROUTE);
+  };
+
   const leave = async () => {
     await signOut();
     router.replace(LOGIN_ROUTE);
@@ -91,7 +97,7 @@ export function BuildGraphFlow() {
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.keyboard}>
       <View style={[styles.screen, { paddingTop: insets.top + 12, paddingBottom: keyboardOpen ? KEYBOARD_GAP : insets.bottom + 16 }]}>
-        {step === "upload" && <UploadStep reading={busy} error={error} onChoose={choosePdf} onSignOut={leave} />}
+        {step === "upload" && <UploadStep reading={busy} error={error} onChoose={choosePdf} onSignOut={leave} onSkip={skip} />}
         {step === "edit" && profile && (
           <EditStep
             profile={profile}

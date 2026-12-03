@@ -117,7 +117,7 @@ function JoinCard({ meeting }: { meeting: Meeting }) {
       {open && meeting.registerStatus === "done" && meeting.joinUrl ? (
         <View style={styles.qrRow}>
           <View style={styles.qrCode}>
-            <QRCode value={meeting.joinUrl} size={112} color={palette.ink} backgroundColor="#ffffff" ecl="M" />
+            <QRCode value={meeting.joinUrl} size={148} color={palette.ink} backgroundColor="#ffffff" ecl="M" />
           </View>
           <Text style={[styles.note, styles.qrNote]}>Others scan this with their camera to join the meeting.</Text>
         </View>
@@ -316,9 +316,9 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.3 },
   title: { fontFamily: fonts.display, fontSize: 24, color: palette.ink },
   join: { gap: 8 },
-  qrRow: { flexDirection: "row", alignItems: "center", gap: 16 },
+  qrRow: { alignItems: "center", gap: 10 },
   qrCode: { padding: 8, borderRadius: 12, backgroundColor: "#ffffff", borderWidth: 1, borderColor: palette.line },
-  qrNote: { flex: 1, textAlign: "left" },
+  qrNote: { textAlign: "center", maxWidth: 260 },
   personPill: { backgroundColor: palette.veil },
   personPillText: { color: palette.ink },
   qrLabel: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted },

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { deviceId } from "@/features/braive/device";
+import { useSkippedGraph } from "@/features/build-graph/graph-skip";
 import { usePendingSync } from "@/features/braive/pending-sync";
 import { watchMatchPushes } from "@/features/braive/push";
 import { TabBar, TabButton, TABS } from "@/features/home/TabBar";
@@ -44,9 +45,10 @@ export default function TabsLayout() {
   const graph = useOwnGraph();
   useMatchPushes(user?.uid);
   const syncPending = usePendingSync() !== null;
+  const skippedGraph = useSkippedGraph(user?.uid);
 
   if (!isLoading && !user) return <Redirect href={LOGIN_ROUTE} />;
-  if (graph === null) return <Redirect href={BUILD_GRAPH_ROUTE} />;
+  if (graph === null && !skippedGraph) return <Redirect href={BUILD_GRAPH_ROUTE} />;
   if (isLoading || !fontsLoaded || graph === undefined) return <View style={styles.screen} />;
 
   return (

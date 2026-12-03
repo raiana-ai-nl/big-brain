@@ -6,6 +6,7 @@ import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BraiveMark } from "@/features/brand/BraiveMark";
+import { NoGraphCard } from "@/features/build-graph/NoGraphCard";
 import type { DashboardGraph } from "@/features/dashboard/load-graph";
 import { useBigBrainStatus } from "@/features/join/useBigBrainStatus";
 import { PullToMatch, usePullScroll } from "@/features/matches/PullToMatch";
@@ -40,8 +41,8 @@ function greeting(now: Date): string {
   return hour < AFTERNOON_ENDS ? "Good afternoon," : "Good evening,";
 }
 
-function firstName(graph: DashboardGraph): string {
-  return graph.nodes[0]?.title.trim().split(/\s+/)[0] ?? "there";
+function firstName(graph: DashboardGraph | null): string {
+  return graph?.nodes[0]?.title.trim().split(/\s+/)[0] ?? "there";
 }
 
 function Section({
@@ -70,8 +71,9 @@ function Section({
   );
 }
 
-// Home: greeting, your events, matches to review, meetings and your graph, above the floating menu.
-export function HomeScreen({ graph }: { graph: DashboardGraph }) {
+// Home: greeting, your events, matches to review, meetings and your graph, above the floating menu. Without a graph
+// (skipped in onboarding) the graph section asks for the LinkedIn PDF instead.
+export function HomeScreen({ graph }: { graph: DashboardGraph | null }) {
   const insets = useSafeAreaInsets();
   const bottomSpace = useTabBarSpace();
   const router = useRouter();
@@ -151,13 +153,21 @@ export function HomeScreen({ graph }: { graph: DashboardGraph }) {
           <MeetingList meetings={accepted} />
         </Section>
 
-        <Section
-          title="Your graph"
-          link="Open"
-          onLink={() => router.push(ME_ROUTE)}
-        >
-          <GraphStrip graph={graph} onOpen={() => router.push(ME_ROUTE)} />
-        </Section>
+        {graph ? (
+          <Section
+            title="Your graph"
+            link="Open"
+            onLink={() => router.push(ME_ROUTE)}
+          >
+            <GraphStrip graph={graph} onOpen={() => router.push(ME_ROUTE)} />
+          </Section>
+        ) : (
+          <Section title="Your graph">
+            <View style={styles.pad}>
+              <NoGraphCard />
+            </View>
+          </Section>
+        )}
       </Animated.ScrollView>
       <PullToMatch scrollY={scrollY} refreshing={refreshing} top={insets.top} />
       <BlurView

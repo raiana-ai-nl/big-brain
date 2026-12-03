@@ -5,6 +5,6 @@ import { useOwnGraph } from "@/features/home/useOwnGraph";
 
 export default function Home() {
   const graph = useOwnGraph();
-  if (!graph) return <View />;
+  if (graph === undefined) return <View />;
   return <HomeScreen graph={graph} />;
 }

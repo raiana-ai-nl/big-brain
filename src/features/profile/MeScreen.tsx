@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { signOut } from "@/features/auth/sign-out";
+import { NoGraphCard } from "@/features/build-graph/NoGraphCard";
 import { clustersOf } from "@/features/dashboard/graph-clusters";
 import type { NodeKind } from "@/features/dashboard/load-graph";
 import { ProfileGraph } from "@/features/dashboard/ProfileGraph";
@@ -46,6 +47,19 @@ function useTabOpen(): boolean {
   return open;
 }
 
+// Me without a graph (skipped in onboarding): what is missing, a way to add the LinkedIn PDF, and sign out.
+function NoGraphMe({ top, bottom }: { top: number; bottom: number }) {
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: top, paddingBottom: bottom }]}>
+      <MeHeader name={null} headline={null} />
+      <NoGraphCard />
+      <Pressable onPress={signOut} style={styles.signOut} accessibilityRole="button">
+        <Text style={styles.signOutText}>Sign out</Text>
+      </Pressable>
+    </ScrollView>
+  );
+}
+
 // Me: your graph, a new LinkedIn PDF, the three lists you can change, what came from LinkedIn, your code and sign out.
 export function MeScreen() {
   const insets = useSafeAreaInsets();
@@ -60,6 +74,7 @@ export function MeScreen() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const hideNotice = useCallback(() => setNotice(null), []);
 
+  if (profile === null) return <NoGraphMe top={insets.top + 16} bottom={bottomSpace} />;
   if (!profile || !graph) return <View style={styles.screen} />;
   const selected = graph.nodes.find((node) => node.id === selectedId) ?? null;
   const clusters = clustersOf(graph.nodes);
