@@ -8,7 +8,7 @@
     "scheme": "bigbrain",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon-ios.png",
       "bundleIdentifier": "ai.raiana.bigbrain",
       "googleServicesFile": "./GoogleService-Info.plist",
       "entitlements": {
@@ -23,10 +23,10 @@
           "_bb-met._tcp",
           "_bb-met._udp"
         ],
-        "CFBundleDisplayName": "Braive"
+        "CFBundleDisplayName": "braive"
       },
       "appleTeamId": "VD5G27Z92J",
-      "buildNumber": "2"
+      "buildNumber": "3"
     },
     "android": {
       "adaptiveIcon": {
@@ -55,7 +55,7 @@
         {
           "backgroundColor": "#FBFBFD",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 200,
+          "imageWidth": 256,
           "dark": {
             "backgroundColor": "#121826",
             "image": "./assets/images/splash-icon-dark.png"

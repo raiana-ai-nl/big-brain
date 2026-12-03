@@ -6,6 +6,8 @@
 //   hooks/  connects a task to a screen
 //   ui/     shared pieces for assistant actions
 export { useAssistantTask } from "./hooks/useAssistantTask";
+export { checkModel as checkAssistant } from "./model/on-device-model";
 export { firstMessageTask, type FirstMessageInput } from "./tasks/first-message";
+export { profileSuggestionsTask, type ProfileSuggestionsInput, type SuggestionCandidate } from "./tasks/profile-suggestions";
 export type { AssistantTask } from "./tasks/assistant-task";
 export { SuggestButton } from "./ui/SuggestButton";
