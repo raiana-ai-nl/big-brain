@@ -53,7 +53,7 @@ export function PushBanner({ time }: { time: SharedValue<number> }) {
       <AppIcon />
       <View style={styles.text}>
         <View style={styles.top}>
-          <Text style={styles.app}>BIG BRAIN</Text>
+          <Text style={styles.app}>BRAIVE</Text>
           <Text style={styles.when}>now</Text>
         </View>
         <Text style={styles.title}>You have a {MATCH_SCORE}% match</Text>

@@ -18,11 +18,12 @@
         "UIBackgroundModes": [
           "remote-notification"
         ],
-        "NSLocalNetworkUsageDescription": "Big Brain connects straight to the phone of a person you meet, to swap your graphs.",
+        "NSLocalNetworkUsageDescription": "Braive connects straight to the phone of a person you meet, to swap your graphs.",
         "NSBonjourServices": [
           "_bb-met._tcp",
           "_bb-met._udp"
-        ]
+        ],
+        "CFBundleDisplayName": "Braive"
       },
       "appleTeamId": "VD5G27Z92J"
     },
@@ -71,15 +72,15 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Big Brain records your meetings so they can be transcribed.",
+          "microphonePermission": "Braive records your meetings so they can be transcribed.",
           "enableBackgroundRecording": true
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Big Brain uses the camera to scan the code of a person you meet.",
-          "microphonePermission": "Big Brain records your meetings so they can be transcribed.",
+          "cameraPermission": "Braive uses the camera to scan the code of a person you meet.",
+          "microphonePermission": "Braive records your meetings so they can be transcribed.",
           "recordAudioAndroid": false
         }
       ]

@@ -55,7 +55,7 @@ export default function ScanMeeting() {
           <CameraView style={StyleSheet.absoluteFill} facing="back" barcodeScannerSettings={{ barcodeTypes: ["qr"] }} onBarcodeScanned={({ data }: { data: string }) => onScanned(data)} />
         ) : (
           <View style={styles.ask}>
-            <Text style={styles.askText}>{permission && !permission.canAskAgain ? "Allow the camera for Big Brain in Settings." : "The camera is needed to scan the code."}</Text>
+            <Text style={styles.askText}>{permission && !permission.canAskAgain ? "Allow the camera for Braive in Settings." : "The camera is needed to scan the code."}</Text>
             {(!permission || permission.canAskAgain) && (
               <Pressable onPress={request} style={styles.askButton} accessibilityRole="button">
                 <Text style={styles.askButtonText}>Allow camera</Text>

@@ -19,9 +19,9 @@ const PROGRESS: Partial<Record<MeetState["phase"], string>> = {
 
 function doneText(met: Met): string {
   const who = met.name ?? "this person";
-  if (!met.told) return `${who}'s graph is on this phone. Big Brain could not be reached; it will hear that you met on your next sync.`;
-  if (met.matchId && !met.bothConfirmed) return `${who}'s graph is on this phone. Big Brain marks you as met once their phone confirms too.`;
-  return `${who}'s graph is on this phone, and Big Brain knows you met.`;
+  if (!met.told) return `${who}'s graph is on this phone. Braive could not be reached; it will hear that you met on your next sync.`;
+  if (met.matchId && !met.bothConfirmed) return `${who}'s graph is on this phone. Braive marks you as met once their phone confirms too.`;
+  return `${who}'s graph is on this phone, and Braive knows you met.`;
 }
 
 // "My code": this person's QR code for someone they meet, and a scanner for the other person's code.
@@ -123,7 +123,7 @@ export function MeetScreen({ scannedCode, compact = false }: { scannedCode?: str
           </View>
           {!compact && (
             <Text style={styles.note}>
-              When you meet someone, let them scan this. Your phones then swap your graphs directly, without Big Brain in between. The code is
+              When you meet someone, let them scan this. Your phones then swap your graphs directly, without Braive in between. The code is
               new every time you open this page.
             </Text>
           )}

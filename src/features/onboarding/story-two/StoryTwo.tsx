@@ -20,7 +20,7 @@ function JoinedChip({ time, top }: StoryContentProps & { top: number }) {
   return (
     <Animated.View style={[styles.chip, { top }, style]}>
       <View style={styles.chipDot} />
-      <Text style={styles.chipText}>u_7f3a9c joined the Big Brain</Text>
+      <Text style={styles.chipText}>u_7f3a9c joined Braive</Text>
     </Animated.View>
   );
 }
@@ -36,7 +36,7 @@ export function StoryTwo({ time }: StoryContentProps) {
   return (
     <View style={styles.content}>
       <View style={styles.title}>
-        <RevealTitle text="Join the Big Brain" time={time} start={CUE.headline} />
+        <RevealTitle text="Join Braive" time={time} start={CUE.headline} />
       </View>
       <View style={styles.stage} onLayout={onLayout}>
         {stage && <BrainCanvas time={time} stage={stage} />}
@@ -47,7 +47,7 @@ export function StoryTwo({ time }: StoryContentProps) {
         time={time}
         enterAt={CUE.notice}
         secureAt={CUE.secure}
-        strong="No names in the Big Brain."
+        strong="No names on Braive."
         body="You join as an anonymous ID, like u_7f3a9c."
       />
     </View>

@@ -16,7 +16,7 @@ export function CodeScanner({ onCode }: { onCode: (code: string) => void }) {
     return (
       <View style={[styles.frame, styles.ask]}>
         <Text style={styles.note}>
-          {permission.canAskAgain ? "The camera is needed to scan their code." : "Allow the camera for Big Brain in Settings, or type their code below."}
+          {permission.canAskAgain ? "The camera is needed to scan their code." : "Allow the camera for Braive in Settings, or type their code below."}
         </Text>
         {permission.canAskAgain && (
           <Pressable onPress={request} style={styles.button} accessibilityRole="button">

@@ -82,7 +82,7 @@ function Details({ meetup, decision }: { meetup: Meetup; decision: MeetupDecisio
         <Text style={[styles.outcome, decision === "NOT_GOING" && styles.outcomeNo]}>{OUTCOME[decision]}</Text>
       ) : (
         <Text style={styles.why}>
-          Big Brain put you here because everyone at this table knows <Text style={styles.whyBold}>{meetup.skill ?? "the same skill"}</Text>. You see who
+          Braive put you here because everyone at this table knows <Text style={styles.whyBold}>{meetup.skill ?? "the same skill"}</Text>. You see who
           they are when you sit down and scan each other’s code.
         </Text>
       )}

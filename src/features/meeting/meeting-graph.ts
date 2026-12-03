@@ -65,7 +65,7 @@ export function participantStatements(personId: string, graphId: string, partici
 export async function saveMeetingToGraph(meeting: Meeting): Promise<{ personId: string; graphId: string }> {
   const person = await personId();
   const joined = meeting.organiser;
-  if (joined && !meeting.graphId) throw new Error("This joined meeting has no id from Big Brain");
+  if (joined && !meeting.graphId) throw new Error("This joined meeting has no id from Braive");
   const graphId = joined ? meeting.graphId! : meetingNodeId(person, meeting.id);
   const durationMs = meeting.chunks.length > 0 ? meeting.chunks.reduce((sum, c) => sum + c.durationMs, 0) : (meeting.durationMs ?? 0);
   const topics = (meeting.topics ?? [])
