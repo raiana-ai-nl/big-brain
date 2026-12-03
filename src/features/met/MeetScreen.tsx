@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import QRCode from "react-native-qrcode-svg";
@@ -11,6 +12,7 @@ import type { Met } from "./exchange";
 import { codeLink, readCode, spaced } from "./meet-code";
 import { useMeetExchange, type MeetState } from "./useMeetExchange";
 
+const PERSON_ROUTE = "/connection/[id]";
 const QR_SIZE = 200;
 const COMPACT_QR_SIZE = 168;
 
@@ -38,6 +40,7 @@ export function MeetScreen(props: MeetProps) {
   const { phase, met, show } = exchange;
   const [dismissed, setDismissed] = useState<Met | null>(null);
   const summary = useConnectionSummary(phase === "done" ? (met?.personId ?? null) : null);
+  const router = useRouter();
   const swapping = phase === "connecting" || phase === "exchanging";
   const visible = swapping || (phase === "done" && met !== null && dismissed !== met);
 
@@ -54,6 +57,14 @@ export function MeetScreen(props: MeetProps) {
           setDismissed(met);
           void show();
         }}
+        onOpenConnection={
+          met
+            ? () => {
+                setDismissed(met);
+                router.push({ pathname: PERSON_ROUTE, params: { id: met.personId } });
+              }
+            : undefined
+        }
       />
     </>
   );

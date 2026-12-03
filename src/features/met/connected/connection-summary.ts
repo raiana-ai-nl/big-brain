@@ -5,8 +5,8 @@ import { nameKey } from "@/linkedin/profile-graph";
 
 import { query, type Row } from "../../../../modules/relate-store";
 
-// What one person's graph on this phone says about them, for the connected moment.
-export type GraphFacts = { interests: string[]; skills: string[]; companies: string[]; schools: string[] };
+// What one person's graph on this phone says about them, for the connected moment and their Connections page.
+export type GraphFacts = { interests: string[]; skills: string[]; companies: string[]; schools: string[]; goals: string[] };
 
 export type SharedThing = { name: string; kind: "skill" | "interest" };
 
@@ -17,13 +17,14 @@ const FACTS = {
   skills: "MATCH (:Person {id: $id})-[:HAS_SKILL]->(n:Skill) RETURN n.name AS name ORDER BY name",
   companies: "MATCH (:Person {id: $id})-[:WORKED_AT]->(n:Company) RETURN n.name AS name ORDER BY name",
   schools: "MATCH (:Person {id: $id})-[:STUDIED_AT]->(n:School) RETURN n.name AS name ORDER BY name",
+  goals: "MATCH (:Person {id: $id})-[:HAS_TARGET]->(n:Target) RETURN n.name AS name ORDER BY name",
 } as const;
 
 const names = (rows: Row[]) => rows.map((row) => row.name).filter((name): name is string => typeof name === "string" && name !== "");
 
 export async function loadGraphFacts(personId: string): Promise<GraphFacts> {
-  const [interests, skills, companies, schools] = await Promise.all(Object.values(FACTS).map((cypher) => query(cypher, { id: personId }).then(names)));
-  return { interests, skills, companies, schools };
+  const [interests, skills, companies, schools, goals] = await Promise.all(Object.values(FACTS).map((cypher) => query(cypher, { id: personId }).then(names)));
+  return { interests, skills, companies, schools, goals };
 }
 
 function sharedOf(mine: GraphFacts, theirs: GraphFacts): SharedThing[] {
@@ -67,6 +68,7 @@ export function exampleSummary(mine: GraphFacts): ConnectionSummary {
     skills: ["Python", ...mine.skills.slice(0, 1)],
     companies: ["Neo4j", "Volvo"],
     schools: ["TU Delft"],
+    goals: ["Hiring"],
   };
   return { mine, theirs, shared: sharedOf(mine, theirs) };
 }

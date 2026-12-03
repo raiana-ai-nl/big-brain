@@ -19,6 +19,8 @@ type Props = {
   summary: ConnectionSummary | null;
   onClose: () => void;
   onMeetAnother: () => void;
+  // Opens the person in Connections; without it (the preview) the message offers "Meet someone else" instead.
+  onOpenConnection?: () => void;
 };
 
 const BUILD_MS = 2200;
@@ -64,7 +66,9 @@ function Chips({ shared }: { shared: SharedThing[] }) {
   );
 }
 
-function Message({ met, summary, reveal, onClose, onMeetAnother }: { met: Met; summary: ConnectionSummary | null; reveal: SharedValue<number>; onClose: () => void; onMeetAnother: () => void }) {
+type MessageProps = Pick<Props, "summary" | "onClose" | "onMeetAnother" | "onOpenConnection"> & { met: Met; reveal: SharedValue<number> };
+
+function Message({ met, summary, reveal, onClose, onMeetAnother, onOpenConnection }: MessageProps) {
   const rise = useAnimatedStyle(() => ({ opacity: reveal.get(), transform: [{ translateY: interpolate(reveal.get(), [0, 1], [18, 0]) }] }));
   return (
     <Animated.View style={[styles.message, rise]}>
@@ -80,11 +84,11 @@ function Message({ met, summary, reveal, onClose, onMeetAnother }: { met: Met; s
       </View>
       <Chips shared={summary?.shared ?? []} />
       <View style={styles.buttons}>
-        <Pressable style={[styles.button, styles.primary]} onPress={onClose} accessibilityRole="button">
-          <Text style={styles.primaryText}>Done</Text>
+        <Pressable style={[styles.button, styles.primary]} onPress={onOpenConnection ?? onClose} accessibilityRole="button">
+          <Text style={styles.primaryText}>{onOpenConnection ? `See ${firstName(met)} in Connections` : "Done"}</Text>
         </Pressable>
-        <Pressable style={[styles.button, styles.ghost]} onPress={onMeetAnother} accessibilityRole="button">
-          <Text style={styles.ghostText}>Meet someone else</Text>
+        <Pressable style={[styles.button, styles.ghost]} onPress={onOpenConnection ? onClose : onMeetAnother} accessibilityRole="button">
+          <Text style={styles.ghostText}>{onOpenConnection ? "Done" : "Meet someone else"}</Text>
         </Pressable>
       </View>
     </Animated.View>
@@ -93,7 +97,7 @@ function Message({ met, summary, reveal, onClose, onMeetAnother }: { met: Met; s
 
 // One run of the moment, from the phones finding each other to "You're connected". The hive builds while the graphs
 // swap; once this phone has the other's graph, the green cell locks the halves together and the message rises.
-function Moment({ phase, met, summary, onClose, onMeetAnother }: Props) {
+function Moment({ phase, met, summary, onClose, onMeetAnother, onOpenConnection }: Props) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const size = Math.min(width - SIDE_SPACE, MAX_HIVE, height * HIVE_SHARE_OF_HEIGHT);
@@ -132,7 +136,7 @@ function Moment({ phase, met, summary, onClose, onMeetAnother }: Props) {
         <Text style={styles.side}>{firstName(met)}</Text>
       </View>
       <View style={styles.spacer} />
-      {done && met && <Message met={met} summary={summary} reveal={reveal} onClose={onClose} onMeetAnother={onMeetAnother} />}
+      {done && met && <Message met={met} summary={summary} reveal={reveal} onClose={onClose} onMeetAnother={onMeetAnother} onOpenConnection={onOpenConnection} />}
     </View>
   );
 }
