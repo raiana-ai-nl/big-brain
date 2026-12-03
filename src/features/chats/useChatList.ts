@@ -12,7 +12,8 @@ export type ChatPreview = { match: Match; last: ChatMessage | null; at: string }
 
 type LastMessages = Record<string, ChatMessage | null>;
 
-async function lastMessage(matchId: string): Promise<ChatMessage | null | undefined> {
+// The last message of a match's chat: null when nobody wrote yet, undefined when it could not be read.
+export async function lastMessage(matchId: string): Promise<ChatMessage | null | undefined> {
   try {
     const { messages } = await bigBrain<{ messages: ChatMessage[] }>("GET", `/matches/${encodeURIComponent(matchId)}/messages`);
     return messages.at(-1) ?? null;

@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useChatStarted } from "@/features/chats/useChatStarted";
 import { Icon } from "@/features/home/icons";
 import type { Match } from "@/features/home/useMatches";
 import { useOwnGraph } from "@/features/home/useOwnGraph";
@@ -17,8 +18,9 @@ import { fonts, palette } from "@/features/onboarding/theme";
 const MATCHES_ROUTE = "/matches";
 const ME_ROUTE = "/me";
 
-function outcome(match: Match): string | null {
-  if (match.status === "ACCEPTED") return `It's a match. ${match.person?.name ?? "They"} said yes too. Start a chat to pick a place to meet.`;
+function outcome(match: Match, chatStarted: boolean): string | null {
+  const next = chatStarted ? "Your chat is open, so agree there where to meet." : "Start a chat to pick a place to meet.";
+  if (match.status === "ACCEPTED") return `It's a match. ${match.person?.name ?? "They"} said yes too. ${next}`;
   if (match.myDecision === "ACCEPTED") return "You said yes. If they say yes too, you'll get a notification and see who they are.";
   if (match.myDecision === "DECLINED") return "You passed on this match.";
   return null;
@@ -58,7 +60,8 @@ export default function MatchDetail() {
   const pending = match?.myDecision === "PENDING";
   const accepted = match?.status === "ACCEPTED";
   const openChat = () => router.push({ pathname: "/chat/[id]", params: { id } });
-  const result = match ? outcome(match) : null;
+  const chatStarted = useChatStarted(id, accepted);
+  const result = match ? outcome(match, chatStarted) : null;
 
   return (
     <View style={styles.screen}>
@@ -110,7 +113,7 @@ export default function MatchDetail() {
         <View style={[styles.actions, { paddingBottom: insets.bottom + 12 }]}>
           <Pressable style={styles.chat} onPress={openChat} accessibilityRole="button">
             <Icon name="chat" size={18} color={palette.surface} />
-            <Text style={styles.chatText}>Start chatting</Text>
+            <Text style={styles.chatText}>{chatStarted ? "Go to chat" : "Start chatting"}</Text>
           </Pressable>
         </View>
       )}
