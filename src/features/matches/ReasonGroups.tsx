@@ -4,7 +4,7 @@ import { DuoIcon, type DuoName } from "@/features/home/icons";
 import type { Match } from "@/features/home/useMatches";
 import { fonts, palette } from "@/features/onboarding/theme";
 
-import { education } from "./match-format";
+import { education, similar } from "./match-format";
 
 type Group = { icon: DuoName; label: string; color: string; items: string[] };
 
@@ -12,6 +12,7 @@ function groups(match: Match, detailed: boolean): Group[] {
   const all: Group[] = [
     { icon: "skill", label: detailed ? "Skills you share" : "Skills", color: palette.skill, items: match.sharedSkills },
     { icon: "interest", label: detailed ? "Interests you share" : "Interests", color: palette.interest, items: match.sharedInterests },
+    { icon: "interest", label: detailed ? "Similar to yours" : "Similar", color: palette.interest, items: similar(match) },
     { icon: "skill", label: detailed ? "Education you share" : "Education", color: palette.school, items: education(match) },
     { icon: "language", label: "Languages", color: palette.interest, items: match.sharedLanguages },
   ];
@@ -31,6 +32,7 @@ export function Chip({ label, color }: { label: string; color: string }) {
 export function ReasonGroups({ match, detailed = false }: { match: Match; detailed?: boolean }) {
   return (
     <View style={styles.groups}>
+      {match.description ? <Text style={styles.why}>{match.description}</Text> : null}
       {groups(match, detailed).map((group) => (
         <View key={group.label} style={styles.group}>
           <View style={styles.head}>
@@ -50,6 +52,7 @@ export function ReasonGroups({ match, detailed = false }: { match: Match; detail
 
 const styles = StyleSheet.create({
   groups: { gap: 10 },
+  why: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: palette.ink },
   group: { gap: 6 },
   head: { flexDirection: "row", alignItems: "center", gap: 8 },
   label: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted },

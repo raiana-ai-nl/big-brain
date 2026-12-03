@@ -23,6 +23,10 @@ export type Match = {
   sharedFields?: string[];
   sharedSchools?: string[];
   sharedSchoolCount?: number;
+  /** Similar, not the same: pairs of [yours, theirs]. Missing on older servers. */
+  similarTopics?: [string, string][];
+  /** Why the two of you match, written by the server's agent. Null until it has looked at the pair. */
+  description?: string | null;
   createdAt: string;
   person: MatchedPerson | null;
   // The event that was on when the match was made. Missing on older servers, null when the server has no events.

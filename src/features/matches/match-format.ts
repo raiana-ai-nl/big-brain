@@ -56,7 +56,12 @@ export function groupByDay(matches: Match[]): { label: string; matches: Match[] 
 }
 
 export function sharedCount(match: Match): number {
-  return match.sharedSkills.length + match.sharedInterests.length + match.sharedLanguages.length + education(match).length;
+  return match.sharedSkills.length + match.sharedInterests.length + match.sharedLanguages.length + education(match).length + similar(match).length;
+}
+
+// Things that are close but not the same, as "yours ~ theirs".
+export function similar(match: Match): string[] {
+  return (match.similarTopics ?? []).map(([mine, theirs]) => `${mine} ~ ${theirs}`);
 }
 
 // What two people share in education: fields of study, and schools by name once both accepted (before that only that there is one).
@@ -66,7 +71,7 @@ export function education(match: Match): string[] {
 }
 
 export function topShared(match: Match): string | undefined {
-  return match.sharedSkills[0] ?? match.sharedInterests[0] ?? education(match)[0] ?? match.sharedLanguages[0];
+  return match.sharedSkills[0] ?? match.sharedInterests[0] ?? similar(match)[0] ?? education(match)[0] ?? match.sharedLanguages[0];
 }
 
 export function initials(name: string): string {
