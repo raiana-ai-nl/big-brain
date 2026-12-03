@@ -14,9 +14,13 @@ export type Suggestion = Candidate & { why: string };
 
 export type SuggestionPhase = "graph" | "event" | "picking" | "ready" | "no-graph" | "offline";
 
+// How much the event's Braive knows: distinct skills and interests, and how many people joined.
+export type EventSize = { topics: number; people: number | null };
+
 type SuggestionsState = {
   phase: SuggestionPhase;
   profile: MyProfile | null;
+  eventSize: EventSize | null;
   suggestions: Suggestion[];
   fetchedAt: string | null;
   byAssistant: boolean;
@@ -25,7 +29,7 @@ type SuggestionsState = {
 type RunTask = (input: ProfileSuggestionsInput) => Promise<{ picks: { name: string; why: string }[] } | null>;
 
 const MAX_SUGGESTIONS = 3;
-const START: SuggestionsState = { phase: "graph", profile: null, suggestions: [], fetchedAt: null, byAssistant: false };
+const START: SuggestionsState = { phase: "graph", profile: null, eventSize: null, suggestions: [], fetchedAt: null, byAssistant: false };
 
 const key = (name: string) => nameKey(name) ?? "";
 
@@ -84,7 +88,8 @@ export function useProfileSuggestions() {
       update({ phase: "event", profile });
       const knowledge = await loadEventKnowledge();
       if (!knowledge) return update({ phase: "offline" });
-      update({ phase: "picking", fetchedAt: knowledge.fetchedAt });
+      const eventSize = { topics: knowledge.interests.length + knowledge.skills.length, people: knowledge.people };
+      update({ phase: "picking", fetchedAt: knowledge.fetchedAt, eventSize });
       const candidates = findCandidates(profile, knowledge, dismissedSuggestions());
       const { ready } = await checkAssistant();
       const picked = await pick(profile, candidates, ready, (input) => run.current(input));

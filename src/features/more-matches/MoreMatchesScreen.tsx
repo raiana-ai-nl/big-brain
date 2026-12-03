@@ -3,6 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon } from "@/features/home/icons";
+import { useEvents } from "@/features/home/useEvents";
+import { useBigBrainStatus } from "@/features/join/useBigBrainStatus";
 import { fonts, palette } from "@/features/onboarding/theme";
 import { SyncBanner } from "@/features/profile/SyncBanner";
 
@@ -56,7 +58,9 @@ function AddedChips({ added }: { added: Suggestion[] }) {
 // skills or interests, and saves the ones the person adds on the phone, ready to sync.
 export function MoreMatchesScreen({ onClose }: { onClose: () => void }) {
   const insets = useSafeAreaInsets();
-  const { phase, suggestions, fetchedAt, byAssistant, add, dismiss } = useProfileSuggestions();
+  const { phase, profile, eventSize, suggestions, fetchedAt, byAssistant, add, dismiss } = useProfileSuggestions();
+  const events = useEvents(useBigBrainStatus().status);
+  const eventName = (events.find((event) => event.live) ?? events[0])?.name ?? null;
   const [cards, setCards] = useState<Record<string, CardState>>({});
   const [finished, setFinished] = useState(false);
   const stateOf = (suggestion: Suggestion): CardState => cards[suggestion.name] ?? "open";
@@ -82,8 +86,8 @@ export function MoreMatchesScreen({ onClose }: { onClose: () => void }) {
   if (READING.has(phase)) {
     body = (
       <>
-        <Header kicker="your assistant" title="Reading the room" lead="Comparing your graph with what people at the event have." onClose={onClose} />
-        <ReadingSteps phase={phase} />
+        <Header kicker="your assistant" title="Reading the room" lead={`Comparing your graph with what people at ${eventName ?? "the event"} have and talk about.`} onClose={onClose} />
+        <ReadingSteps phase={phase} profile={profile} eventSize={eventSize} eventName={eventName} />
       </>
     );
   } else if (phase === "offline") {

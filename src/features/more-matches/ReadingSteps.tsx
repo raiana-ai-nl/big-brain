@@ -1,18 +1,32 @@
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
 import { Icon } from "@/features/home/icons";
-import { GrowingGraph } from "@/features/matches/GrowingGraph";
 import { fonts, palette } from "@/features/onboarding/theme";
+import type { MyProfile } from "@/linkedin/my-profile";
 
-import type { SuggestionPhase } from "./useProfileSuggestions";
+import { ReadingRoomArt } from "./ReadingRoomArt";
+import { RingSpinner } from "./RingSpinner";
+import type { EventSize, SuggestionPhase } from "./useProfileSuggestions";
+
+type Props = { phase: SuggestionPhase; profile: MyProfile | null; eventSize: EventSize | null; eventName: string | null };
 
 type Step = { phase: SuggestionPhase; title: string; detail: string };
 
-const STEPS: Step[] = [
-  { phase: "graph", title: "Read your graph", detail: "Your skills, interests and work, on this phone" },
-  { phase: "event", title: "Looked at the event", detail: "Skills and interests people here have · counts only, no names" },
-  { phase: "picking", title: "Picking what fits you", detail: "Close to what you have, and popular here" },
-];
+const ORDER: SuggestionPhase[] = ["graph", "event", "picking"];
+const THE_EVENT = "the event";
+
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+function graphDetail(profile: MyProfile | null): string {
+  if (!profile) return "Your skills, interests and work, on this phone";
+  return `${count(profile.skills.length, "skill")}, ${count(profile.interests.length, "interest")}, ${count(profile.roles.length, "job")} · on this phone`;
+}
+
+function eventDetail(size: EventSize | null): string {
+  if (!size) return "Skills and interests people here have · counts only, no names";
+  const from = size.people === null ? "" : ` from ${size.people} people`;
+  return `${size.topics} topics and skills${from} · counts only, no names`;
+}
 
 function StepDot({ state }: { state: "done" | "now" | "later" }) {
   if (state === "done")
@@ -21,20 +35,25 @@ function StepDot({ state }: { state: "done" | "now" | "later" }) {
         <Icon name="check" size={13} color={palette.surface} />
       </View>
     );
-  if (state === "now") return <ActivityIndicator style={styles.dot} color={palette.interest} />;
+  if (state === "now") return <RingSpinner />;
   return <View style={[styles.dot, styles.dotLater]} />;
 }
 
-// The honest progress of a run: three real steps, each done when it is.
-export function ReadingSteps({ phase }: { phase: SuggestionPhase }) {
-  const current = STEPS.findIndex((step) => step.phase === phase);
+// The honest progress of a run: your graph next to the event's topics, and three real steps, each done when it is.
+export function ReadingSteps({ phase, profile, eventSize, eventName }: Props) {
+  const current = ORDER.indexOf(phase);
+  const steps: Step[] = [
+    { phase: "graph", title: "Read your graph", detail: graphDetail(profile) },
+    { phase: "event", title: "Looked at the event", detail: eventDetail(eventSize) },
+    { phase: "picking", title: "Picking what fits you", detail: "Close to what you have, and popular here" },
+  ];
+  const eventLabel = eventSize ? `${eventName ?? THE_EVENT} · ${eventSize.topics} topics` : (eventName ?? THE_EVENT);
+
   return (
     <View>
-      <View style={styles.art}>
-        <GrowingGraph size={150} />
-      </View>
-      {STEPS.map((step, index) => (
-        <View key={step.phase} style={[styles.step, index < STEPS.length - 1 && styles.stepLine]}>
+      <ReadingRoomArt initial={(profile?.name ?? "You").charAt(0).toUpperCase()} eventLabel={eventLabel} />
+      {steps.map((step, index) => (
+        <View key={step.phase} style={[styles.step, index < steps.length - 1 && styles.stepLine]}>
           <StepDot state={index < current ? "done" : index === current ? "now" : "later"} />
           <View style={styles.stepText}>
             <Text style={styles.stepTitle}>{step.title}</Text>
@@ -47,7 +66,6 @@ export function ReadingSteps({ phase }: { phase: SuggestionPhase }) {
 }
 
 const styles = StyleSheet.create({
-  art: { height: 190, borderRadius: 22, backgroundColor: "#f1f3f7", alignItems: "center", justifyContent: "center", marginTop: 18, marginBottom: 8 },
   step: { flexDirection: "row", gap: 12, paddingVertical: 11 },
   stepLine: { borderBottomWidth: 1, borderBottomColor: palette.line },
   dot: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 1 },
