@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-import type { DashboardGraph } from "@/features/dashboard/load-graph";
 import type { BigBrainEvent } from "@/features/home/events";
 import { Icon, type IconName } from "@/features/home/icons";
 import { fonts, palette } from "@/features/onboarding/theme";
@@ -28,12 +27,6 @@ export function useClockText(): string {
     return () => clearInterval(timer);
   }, []);
   return TIME.format(now);
-}
-
-// Your own skills and interests as the network's keys, so the lines from "you" go to the ones the room shares with you.
-export function myInterestKeys(graph: DashboardGraph | null | undefined): string[] {
-  if (!graph) return [];
-  return graph.nodes.flatMap((n) => (n.kind === "skill" ? [`skill:${n.title}`] : n.kind === "interest" ? [`topic:${n.title}`] : []));
 }
 
 export function DateChip({ event, place }: { event: BigBrainEvent; place: "top" | "bottom" }) {

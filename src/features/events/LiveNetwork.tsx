@@ -1,4 +1,4 @@
-import { Canvas, createPicture, PaintStyle, Picture, Skia, useClock, useFont, type SkFont } from "@shopify/react-native-skia";
+import { Canvas, createPicture, PaintStyle, Picture, Skia, useClock } from "@shopify/react-native-skia";
 import { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import { useDerivedValue, useReducedMotion, useSharedValue } from "react-native-reanimated";
@@ -8,15 +8,13 @@ import { palette } from "@/features/onboarding/theme";
 import type { EventStatus } from "./event-status";
 import { buildNetwork, networkKeys, type NetLink, type NetNode, type Network } from "./network-model";
 
-const MONO_FONT = require("@expo-google-fonts/jetbrains-mono/500Medium/JetBrainsMono_500Medium.ttf");
 const POP_MS = 700;
 const BURST_MS = 1600;
 const LINK_FADE_MS = 900;
 const RING_GROWTH = 22;
-const LABEL_RISE = 10;
 const EMPTY: Network = { nodes: [], links: [] };
 
-type Props = { status: EventStatus | null; width: number; height: number; top: number; myInterests: string[] };
+type Props = { status: EventStatus | null; width: number; height: number; top: number };
 
 function grow(age: number): number {
   "worklet";
@@ -25,7 +23,7 @@ function grow(age: number): number {
   return 1 + 1.7 * k * k * k + 0.7 * k * k;
 }
 
-function draw(canvas: Parameters<Parameters<typeof createPicture>[0]>[0], nodes: NetNode[], links: NetLink[], t: number, still: boolean, font: SkFont | null) {
+function draw(canvas: Parameters<Parameters<typeof createPicture>[0]>[0], nodes: NetNode[], links: NetLink[], t: number, still: boolean) {
   "worklet";
   const fill = Skia.Paint();
   fill.setAntiAlias(true);
@@ -57,41 +55,23 @@ function draw(canvas: Parameters<Parameters<typeof createPicture>[0]>[0], nodes:
     canvas.drawCircle(xs[i], ys[i], r + 2, fill);
     fill.setColor(Skia.Color(n.color));
     canvas.drawCircle(xs[i], ys[i], r, fill);
-    if (n.key === "you") {
-      stroke.setColor(Skia.Color(palette.accent));
-      stroke.setAlphaf(1);
-      stroke.setStrokeWidth(1.4);
-      stroke.setPathEffect(Skia.PathEffect.MakeDash([3, 3], 0));
-      canvas.drawCircle(xs[i], ys[i], 13, stroke);
-      stroke.setPathEffect(null);
-    }
     if (n.born >= 0 && age < BURST_MS) {
       const k = age / BURST_MS;
       stroke.setColor(Skia.Color(palette.accent));
       stroke.setAlphaf(1 - k);
       stroke.setStrokeWidth(1.6);
       canvas.drawCircle(xs[i], ys[i], n.r + k * RING_GROWTH, stroke);
-      if (font) {
-        const text = `+ ${n.label}`;
-        const w = font.measureText(text).width;
-        fill.setColor(Skia.Color(palette.inkSoft));
-        fill.setAlphaf(k < 0.7 ? 1 : (1 - k) / 0.3);
-        canvas.drawText(text, xs[i] - w / 2, ys[i] - n.r - 8 - k * LABEL_RISE, fill, font);
-        fill.setAlphaf(1);
-      }
     }
   }
 }
 
-// The event's Big Brain, live: it drifts gently while nothing changes, and whatever a new update brings pops in
-// with a green ring and a label. Drawn on the UI thread every frame.
-export function LiveNetwork({ status, width, height, top, myInterests }: Props) {
+// The event's topics, live: dots and their links drift gently while nothing changes, and a topic a new update brings
+// pops in with a green ring. Drawn on the UI thread every frame.
+export function LiveNetwork({ status, width, height, top }: Props) {
   const clock = useClock();
-  const font = useFont(MONO_FONT, 10);
   const still = useReducedMotion();
   const seen = useRef<Set<string>>(new Set());
   const network = useSharedValue<Network>(EMPTY);
-  const interestsKey = myInterests.join("|");
 
   // New keys are born at the drawing clock's current time, so they pop in on the next frames.
   useEffect(() => {
@@ -99,15 +79,15 @@ export function LiveNetwork({ status, width, height, top, myInterests }: Props) 
       network.set(EMPTY);
       return;
     }
-    const built = buildNetwork(status, { width, height, top }, seen.current, clock.get(), interestsKey ? interestsKey.split("|") : []);
+    const built = buildNetwork(status, { width, height, top }, seen.current, clock.get());
     seen.current = networkKeys(built);
     network.set(built);
-  }, [status, width, height, top, interestsKey, clock, network]);
+  }, [status, width, height, top, clock, network]);
 
   const picture = useDerivedValue(() => {
     const t = clock.get();
     const { nodes, links } = network.get();
-    return createPicture((canvas) => draw(canvas, nodes, links, t, still, font), { width, height });
+    return createPicture((canvas) => draw(canvas, nodes, links, t, still), { width, height });
   });
 
   return (

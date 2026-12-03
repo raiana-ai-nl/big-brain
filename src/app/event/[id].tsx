@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePendingSync } from "@/features/big-brain/pending-sync";
-import { CounterGrid, DateChip, eventDay, eventTime, LivePill, myInterestKeys, WordChips } from "@/features/events/event-parts";
+import { CounterGrid, DateChip, eventDay, eventTime, LivePill, WordChips } from "@/features/events/event-parts";
 import { hottestTopic } from "@/features/events/event-status";
 import { LiveNetwork } from "@/features/events/LiveNetwork";
 import { useEventStatus } from "@/features/events/useEventStatus";
@@ -11,7 +11,6 @@ import type { BigBrainEvent } from "@/features/home/events";
 import { DuoIcon, Icon, type IconName } from "@/features/home/icons";
 import { useEvents } from "@/features/home/useEvents";
 import { useMatches } from "@/features/home/useMatches";
-import { useOwnGraph } from "@/features/home/useOwnGraph";
 import { useBigBrainStatus } from "@/features/join/useBigBrainStatus";
 import { useMeetings } from "@/features/meeting/meeting-store";
 import { slot, tableName } from "@/features/meetups/meetup-format";
@@ -114,7 +113,6 @@ export default function EventDetail() {
   const { status: bigBrain } = useBigBrainStatus();
   const events = useEvents(bigBrain);
   const event = events.find((e) => e.id === id);
-  const graph = useOwnGraph();
   const { status, previous, updatedAt, examples } = useEventStatus();
   const back = () => (router.canGoBack() ? router.back() : router.replace(EVENTS_ROUTE));
   const hottest = status ? hottestTopic(status) : null;
@@ -125,7 +123,7 @@ export default function EventDetail() {
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
         <View style={[styles.cover, { height: coverHeight }]}>
-          <LiveNetwork status={event?.live ? status : null} width={width} height={coverHeight} top={insets.top + COVER_TOP_GAP} myInterests={myInterestKeys(graph)} />
+          <LiveNetwork status={event?.live ? status : null} width={width} height={coverHeight} top={insets.top + COVER_TOP_GAP} />
           <View style={[styles.topButtons, { top: insets.top + 6 }]}>
             <RoundButton icon="chevron" label="Back to events" onPress={back} flip />
             <RoundButton icon="qr" label="My code" onPress={() => router.push(MY_CODE_ROUTE)} />
