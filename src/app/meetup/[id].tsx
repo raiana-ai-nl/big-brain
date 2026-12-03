@@ -57,8 +57,12 @@ function Details({ meetup, decision }: { meetup: Meetup; decision: MeetupDecisio
         </View>
       </View>
 
+      {meetup.description ? <Text style={styles.about}>{meetup.description}</Text> : null}
       <Group icon={shared.kind} label="What brings you together">
         <Chip label={shared.name ?? "A shared skill"} color={palette[shared.kind]} />
+        {(meetup.coveredTopics ?? []).map((topic) => (
+          <Chip key={topic} label={topic} color={palette[shared.kind]} />
+        ))}
       </Group>
       {meetup.topics && meetup.topics.length > 0 && (
         <Group icon="interest" label="Topics to talk about">
@@ -66,6 +70,14 @@ function Details({ meetup, decision }: { meetup: Meetup; decision: MeetupDecisio
             <Chip key={topic} label={topic} color={palette.interest} />
           ))}
         </Group>
+      )}
+      {meetup.shares && meetup.shares.length > 0 && (
+        <View style={styles.shares}>
+          <Text style={styles.sharesLabel}>What you can share</Text>
+          {meetup.shares.map((share) => (
+            <Text key={share} style={styles.share}>{`• ${share}`}</Text>
+          ))}
+        </View>
       )}
 
       <View style={styles.where}>
@@ -164,6 +176,10 @@ const styles = StyleSheet.create({
   venue: { fontFamily: fonts.body, fontSize: 12.5, color: palette.muted },
   why: { backgroundColor: "#f1f3f7", borderRadius: 16, padding: 14, fontFamily: fonts.body, fontSize: 13.5, lineHeight: 20, color: palette.inkSoft },
   whyBold: { fontFamily: fonts.bodySemibold, color: palette.ink },
+  about: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: palette.ink },
+  shares: { gap: 6 },
+  sharesLabel: { fontFamily: fonts.mono, fontSize: 11, color: palette.muted },
+  share: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: palette.inkSoft },
   outcome: { backgroundColor: palette.accentSoft, borderRadius: 16, padding: 14, fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: palette.ink },
   outcomeNo: { backgroundColor: "#f1f3f7", color: palette.inkSoft },
   actions: { position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 22, paddingTop: 12, backgroundColor: "rgba(251, 251, 253, 0.94)", borderTopWidth: StyleSheet.hairlineWidth, borderColor: palette.line },

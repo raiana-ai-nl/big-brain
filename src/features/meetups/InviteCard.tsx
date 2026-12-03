@@ -54,6 +54,7 @@ export function InviteCard({ meetup }: { meetup: Meetup }) {
           </View>
           <Text style={styles.when}>{`${slot(meetup)} · ${meetup.room} · ${startsIn(meetup)}`}</Text>
           <Text style={styles.when}>{answers(meetup)}</Text>
+          {meetup.description ? <Text style={styles.when} numberOfLines={2}>{meetup.description}</Text> : null}
         </View>
         <Going meetup={meetup} />
       </View>
