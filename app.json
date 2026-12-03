@@ -25,11 +25,12 @@
         ],
         "CFBundleDisplayName": "Braive"
       },
-      "appleTeamId": "VD5G27Z92J"
+      "appleTeamId": "VD5G27Z92J",
+      "buildNumber": "2"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -52,9 +53,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#FBFBFD",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#121826",
+            "image": "./assets/images/splash-icon-dark.png"
+          }
         }
       ],
       "@react-native-firebase/app",
@@ -83,7 +88,8 @@
           "microphonePermission": "Braive records your meetings so they can be transcribed.",
           "recordAudioAndroid": false
         }
-      ]
+      ],
+      "./plugins/withRelateSignatureDedupe"
     ],
     "experiments": {
       "typedRoutes": true,
