@@ -27,9 +27,9 @@ function actionsFor(connection: Connection, chat: (() => void) | null): Action[]
   return actions;
 }
 
-const ABOUT_LINES = 4;
+const ABOUT_LINES = 2;
 // Shorter than this fits in the collapsed box, so it needs no "See more".
-const ABOUT_SHORT_CHARS = 180;
+const ABOUT_SHORT_CHARS = 90;
 
 // Their bio in a grey box: the first few lines, and "See more" for the rest.
 function About({ summary }: { summary: string }) {
