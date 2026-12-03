@@ -21,13 +21,16 @@ export const TAB_BAR_HEIGHT = 56;
 const BAR_GAP = 8;
 const BLUR = 40;
 
-type TabButtonProps = Omit<TabTriggerSlotProps, "ref" | "href"> & { label: string; icon: IconName };
+type TabButtonProps = Omit<TabTriggerSlotProps, "ref" | "href"> & { label: string; icon: IconName; badge?: boolean };
 
-export function TabButton({ isFocused, label, icon, onPress, onLongPress }: TabButtonProps) {
+export function TabButton({ isFocused, label, icon, badge = false, onPress, onLongPress }: TabButtonProps) {
   const color = isFocused ? palette.person : palette.ink;
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} style={[styles.tab, isFocused && styles.tabOn]} accessibilityRole="tab" accessibilityState={{ selected: isFocused }}>
-      <Icon name={icon} size={20} color={color} />
+      <View>
+        <Icon name={icon} size={20} color={color} />
+        {badge && <View style={styles.badge} accessibilityLabel="Changes to sync" />}
+      </View>
       <Text style={[styles.label, { color }]}>{label}</Text>
     </Pressable>
   );
@@ -82,4 +85,5 @@ const styles = StyleSheet.create({
     borderColor: palette.line,
   },
   label: { fontFamily: fonts.bodySemibold, fontSize: 10 },
+  badge: { position: "absolute", top: -2, right: -4, width: 9, height: 9, borderRadius: 5, backgroundColor: palette.alert, borderWidth: 1.5, borderColor: "#ffffff" },
 });

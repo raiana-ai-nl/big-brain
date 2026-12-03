@@ -15,7 +15,8 @@ import { useAuthSession } from "@/lib/useAuthSession";
 import { EditSheet } from "./EditSheet";
 import { LinkedInFacts } from "./LinkedInFacts";
 import { ListBlock, MeHeader, pdfDate, SelectedNode, UploadPdfButton } from "./MeParts";
-import { readNewPdf, saveListChange, sendToBigBrain, type Notice } from "./profile-changes";
+import { SyncBanner } from "./SyncBanner";
+import { readNewPdf, savedOnPhone, saveListChange, type Notice } from "./profile-changes";
 import { Toast } from "./Toast";
 import { useMyProfile } from "./useMyProfile";
 
@@ -67,7 +68,7 @@ export function MeScreen() {
     }
     setEditing(null);
     await reload();
-    setNotice(await sendToBigBrain(profile.personId, "Saved"));
+    setNotice(savedOnPhone("Saved"));
   };
 
   const uploadPdf = async () => {
@@ -80,7 +81,7 @@ export function MeScreen() {
         return;
       }
       await reload();
-      setNotice(await sendToBigBrain(profile.personId, "Graph updated", PDF_KEPT));
+      setNotice(savedOnPhone("Graph updated", PDF_KEPT));
     } catch {
       setNotice(SAVE_FAILED);
     } finally {
@@ -97,6 +98,7 @@ export function MeScreen() {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 16, paddingBottom: bottomSpace }]}
       >
         <MeHeader name={profile.name} headline={profile.headline} />
+        <SyncBanner />
         <View style={styles.graphBox}>
           <ProfileGraph nodes={graph.nodes} selectedId={selectedId} onSelect={setSelectedId} style={styles.graph} />
           <SelectedNode node={selected} total={graph.nodes.length - 1} />

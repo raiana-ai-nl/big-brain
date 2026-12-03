@@ -1,4 +1,4 @@
-import { syncProfileChange } from "@/features/big-brain/sync-profile";
+import { markGraphChanged } from "@/features/big-brain/pending-sync";
 import { readyToSave } from "@/features/build-graph/profile-edits";
 import { isEmptyProfile, pickLinkedInProfile } from "@/linkedin/import-pdf";
 import { keepOwnChoices, saveMyList, type EditableList, type MyProfile } from "@/linkedin/my-profile";
@@ -6,8 +6,7 @@ import { nameKey, saveProfile } from "@/linkedin/profile-graph";
 
 export type Notice = { title: string; body: string; tone: "done" | "problem" };
 
-const SYNCED = "Your graph on the Big Brain is up to date.";
-const NOT_SYNCED = "Saved on this phone. It reaches the Big Brain next time you're on the event Wi‑Fi.";
+const NOT_SYNCED_YET = "Saved on your phone. Sync to the Big Brain when you're ready, so your matches use it.";
 const NOTHING_FOUND = "We couldn't read a profile from this file. Use the PDF from LinkedIn's \"Save to PDF\".";
 const READ_FAILED = "We couldn't open this PDF. Try another file.";
 
@@ -18,10 +17,10 @@ function ownSkillsAfterEdit(profile: MyProfile, skills: string[]): string[] {
   return skills.filter((skill) => own.has(nameKey(skill)) || !before.has(nameKey(skill)));
 }
 
-// Sends the phone's graph to Big Brain after a change and says how it went.
-export async function sendToBigBrain(personId: string, title: string, lead = ""): Promise<Notice> {
-  const synced = await syncProfileChange(personId);
-  return { title, body: `${lead}${synced ? SYNCED : NOT_SYNCED}`, tone: "done" };
+// After a change saved in the phone's graph: nothing is sent yet, the app asks the person to sync when they want to.
+export function savedOnPhone(title: string, lead = ""): Notice {
+  markGraphChanged();
+  return { title, body: `${lead}${NOT_SYNCED_YET}`, tone: "done" };
 }
 
 // Saves one edited list on the phone.

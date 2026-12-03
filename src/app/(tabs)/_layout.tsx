@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { deviceId } from "@/features/big-brain/device";
+import { usePendingSync } from "@/features/big-brain/pending-sync";
 import { watchMatchPushes } from "@/features/big-brain/push";
 import { TabBar, TabButton, TABS } from "@/features/home/TabBar";
 import { useOwnGraph } from "@/features/home/useOwnGraph";
@@ -14,6 +15,7 @@ import { useAuthSession } from "@/lib/useAuthSession";
 const LOGIN_ROUTE = "/login";
 const BUILD_GRAPH_ROUTE = "/build-graph";
 
+const SYNC_BADGE_TAB = "me";
 const PUSH_ROUTES = { match: "/match/[id]", chat: "/chat/[id]", meetup: "/meetup/[id]" } as const;
 
 // While signed in, tell Big Brain about every match and meetup push this phone receives; tapping one opens the match, its chat or the meetup.
@@ -41,6 +43,7 @@ export default function TabsLayout() {
   const { user, isLoading } = useAuthSession();
   const graph = useOwnGraph();
   useMatchPushes(user?.uid);
+  const syncPending = usePendingSync() !== null;
 
   if (!isLoading && !user) return <Redirect href={LOGIN_ROUTE} />;
   if (graph === null) return <Redirect href={BUILD_GRAPH_ROUTE} />;
@@ -54,7 +57,7 @@ export default function TabsLayout() {
         <TabBar>
           {TABS.map((tab) => (
             <TabTrigger key={tab.name} name={tab.name} href={tab.href} asChild>
-              <TabButton label={tab.label} icon={tab.icon} />
+              <TabButton label={tab.label} icon={tab.icon} badge={tab.name === SYNC_BADGE_TAB && syncPending} />
             </TabTrigger>
           ))}
         </TabBar>
