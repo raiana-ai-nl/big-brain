@@ -3,9 +3,9 @@ import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { deviceId } from "@/features/big-brain/device";
-import { usePendingSync } from "@/features/big-brain/pending-sync";
-import { watchMatchPushes } from "@/features/big-brain/push";
+import { deviceId } from "@/features/braive/device";
+import { usePendingSync } from "@/features/braive/pending-sync";
+import { watchMatchPushes } from "@/features/braive/push";
 import { TabBar, TabButton, TABS } from "@/features/home/TabBar";
 import { useOwnGraph } from "@/features/home/useOwnGraph";
 import { palette } from "@/features/onboarding/theme";

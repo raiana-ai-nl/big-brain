@@ -1,4 +1,4 @@
-import { markGraphChanged } from "@/features/big-brain/pending-sync";
+import { markGraphChanged } from "@/features/braive/pending-sync";
 import { readyToSave } from "@/features/build-graph/profile-edits";
 import { isEmptyProfile, pickLinkedInProfile } from "@/linkedin/import-pdf";
 import { keepOwnChoices, saveMyList, type EditableList, type MyProfile } from "@/linkedin/my-profile";

@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { usePendingSync } from "@/features/big-brain/pending-sync";
+import { usePendingSync } from "@/features/braive/pending-sync";
 import { CounterGrid, DateChip, eventDay, eventTime, LivePill, WordChips } from "@/features/events/event-parts";
 import { hottestTopic } from "@/features/events/event-status";
 import { LiveNetwork } from "@/features/events/LiveNetwork";

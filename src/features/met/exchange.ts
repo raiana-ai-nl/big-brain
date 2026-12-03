@@ -1,5 +1,5 @@
-import { joinBigBrain } from "@/features/big-brain/device";
-import { exportGraph, syncGraph } from "@/features/big-brain/sync";
+import { joinBigBrain } from "@/features/braive/device";
+import { exportGraph, syncGraph } from "@/features/braive/sync";
 import { bigBrain } from "@/lib/big-brain-api";
 import { auth } from "@/lib/firebase";
 import { ownerStatement, ownPerson } from "@/linkedin/own-graph";

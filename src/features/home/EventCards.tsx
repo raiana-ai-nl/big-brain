@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { usePendingSync } from "@/features/big-brain/pending-sync";
+import { usePendingSync } from "@/features/braive/pending-sync";
 import type { BigBrainStatus } from "@/features/join/useBigBrainStatus";
 import { fonts, palette } from "@/features/onboarding/theme";
 

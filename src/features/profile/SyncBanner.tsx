@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
-import { usePendingSync } from "@/features/big-brain/pending-sync";
+import { usePendingSync } from "@/features/braive/pending-sync";
 import type { BigBrainEvent } from "@/features/home/events";
 import { Icon } from "@/features/home/icons";
 import { useEvents } from "@/features/home/useEvents";
