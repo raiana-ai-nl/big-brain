@@ -20,6 +20,9 @@ type Handlers = { onPhase: (phase: ExchangePhase) => void; onDone: (met: Met) =>
 const CLOSE_DELAY_MS = 1_500;
 // A swap takes a second or two; a phone that went quiet for this long is not coming back.
 const SWAP_TIMEOUT_MS = 30_000;
+// A "hello" sent the moment the link comes up can be lost when the other phone is a beat behind, so it is repeated.
+const HELLO_EVERY_MS = 2_000;
+const HELLO_TRIES = 5;
 const NOT_FOUND = "Could not find the other phone. Keep both phones on this screen, close together, and check the code.";
 
 const text = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -50,17 +53,22 @@ async function tellBigBrain(mine: string, other: string): Promise<{ matchId: str
 }
 
 // Swaps graphs with the nearby phone that holds the same code: each says who it is, sends its own
-// graph, saves the other's, and says "done". With `timeoutMs`, gives up when no phone was found in that time.
+// graph, saves the other's, and says "done". A phone that gets the other's graph without having been asked for
+// its own sends it anyway, so a lost "hello" cannot leave the swap one-way. With `timeoutMs`, gives up when no phone was found in that time.
 // Returns the function that cancels it.
 export function startExchange(code: string, timeoutMs: number | null, handlers: Handlers): () => void {
   let over = false;
   let saved: { personId: string; name: string | null } | null = null;
   let me: { id: string } | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let hellos: ReturnType<typeof setInterval> | undefined;
+  // Whether this phone's own graph is on its way: it is sent once, whichever message asks for it first.
+  let sent = false;
 
   const close = () => {
     over = true;
     clearTimeout(timer);
+    clearInterval(hellos);
     subscriptions.forEach((s) => s.remove());
   };
   const cancel = () => {
@@ -82,14 +90,30 @@ export function startExchange(code: string, timeoutMs: number | null, handlers: 
     void tellBigBrain(me.id, personId).then((told) => handlers.onDone({ personId, name, ...told }));
   };
   const send = (message: ExchangeMessage) => nearbyExchange.send(JSON.stringify(message));
+  // Sends this phone's graph to the other person, once. If sending fails it may be tried again.
+  const sendMine = async (to: string) => {
+    if (sent || !me) return;
+    sent = true;
+    clearInterval(hellos);
+    try {
+      const [graph, theirs] = await Promise.all([exportGraph(), connectionInterests(to)]);
+      await send({ type: "graph", personId: me.id, graph: forSending(graph, me.id), connectionInterests: theirs });
+    } catch (error) {
+      sent = false;
+      throw error;
+    }
+  };
 
   const receive = async (message: ExchangeMessage) => {
     if (message.type === "done") return finish();
     if (!me) throw new Error("This phone has no profile yet");
-    if (message.type === "hello") {
-      const [graph, theirs] = await Promise.all([exportGraph(), connectionInterests(message.personId)]);
-      return send({ type: "graph", personId: me.id, graph: forSending(graph, me.id), connectionInterests: theirs });
-    }
+    if (message.type === "hello") return sendMine(message.personId);
+    // Their graph arrived although their "hello" did not: they still need ours, or the swap would be one-way.
+    // If that fails, theirs is still saved first; the swap then ends with a message that says it was one-way.
+    const notSent = await sendMine(message.personId).then(
+      () => null,
+      (error: unknown) => text(error),
+    );
     const uid = auth.currentUser?.uid;
     await transaction([
       ...(uid ? [ownerStatement(me.id, uid)] : []),
@@ -99,6 +123,7 @@ export function startExchange(code: string, timeoutMs: number | null, handlers: 
     const person = message.graph.nodes.find((n) => n.id === message.personId);
     const name = person?.properties.name;
     saved = { personId: message.personId, name: typeof name === "string" ? name : null };
+    if (notSent) throw new Error(`their graph is on this phone, but yours could not be sent to them (${notSent}). Swap again.`);
     await send({ type: "done" });
   };
 
@@ -111,12 +136,19 @@ export function startExchange(code: string, timeoutMs: number | null, handlers: 
       clearTimeout(timer);
       timer = setTimeout(() => (saved ? finish() : fail("The other phone stopped answering. Try again.")), SWAP_TIMEOUT_MS);
       handlers.onPhase("exchanging");
-      send({ type: "hello", personId: me?.id ?? "" }).catch((error) => fail(`Could not reach the other phone: ${text(error)}`));
+      const hello = () => send({ type: "hello", personId: me?.id ?? "" });
+      hello().catch((error) => fail(`Could not reach the other phone: ${text(error)}`));
+      // Until the other phone asked for our graph or sent its own, say hello again a few times.
+      let tries = 1;
+      hellos = setInterval(() => {
+        if (over || sent || saved || tries++ >= HELLO_TRIES) return clearInterval(hellos);
+        hello().catch(() => undefined);
+      }, HELLO_EVERY_MS);
     }),
     nearbyExchange.addListener("onMessage", (event) => {
       const message = parseMessage(event.text);
       if (over || !message) return;
-      receive(message).catch((error) => fail(`Could not save their graph: ${text(error)}`));
+      receive(message).catch((error) => fail(`The swap did not finish: ${text(error)}`));
     }),
     nearbyExchange.addListener("onError", ({ message }) => fail(message)),
   ];

@@ -28,13 +28,14 @@ function doneText(met: Met): string {
   return `${who}'s graph is on this phone, and Braive knows you met.`;
 }
 
-type MeetProps = { scannedCode?: string; compact?: boolean };
+type MeetProps = { scannedCode?: string; compact?: boolean; startScanning?: boolean };
 
 // "My code": this person's QR code for someone they meet, and a scanner for the other person's code.
 // When one scans the other's code, the two phones swap their graphs directly and tell Big Brain they met;
 // while they do, the full-screen connected moment plays over this screen.
 // `scannedCode`: a code that opened the app from the phone's own camera.
 // `compact`: a smaller code without the long explanation, for showing it inside another page.
+// `startScanning`: open on the scanner instead of on this person's own code.
 export function MeetScreen(props: MeetProps) {
   const exchange = useMeetExchange();
   const { phase, met, show } = exchange;
@@ -70,9 +71,9 @@ export function MeetScreen(props: MeetProps) {
   );
 }
 
-function MeetContent({ scannedCode, compact = false, exchange }: MeetProps & { exchange: ReturnType<typeof useMeetExchange> }) {
+function MeetContent({ scannedCode, compact = false, startScanning = false, exchange }: MeetProps & { exchange: ReturnType<typeof useMeetExchange> }) {
   const { phase, myCode, met, error, show, join } = exchange;
-  const [scanning, setScanning] = useState(false);
+  const [scanning, setScanning] = useState(startScanning);
   const [typed, setTyped] = useState("");
   const typedCode = readCode(typed);
 

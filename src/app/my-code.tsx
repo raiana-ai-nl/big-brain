@@ -14,7 +14,8 @@ const HOME_ROUTE = "/home";
 export default function MyCode() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { code } = useLocalSearchParams<{ code?: string }>();
+  // `scan=1`: opened from a "scan" button, so it starts on the scanner.
+  const { code, scan } = useLocalSearchParams<{ code?: string; scan?: string }>();
   const [previewing, setPreviewing] = useState(false);
   const back = () => (router.canGoBack() ? router.back() : router.replace(HOME_ROUTE));
   return (
@@ -32,7 +33,7 @@ export default function MyCode() {
           <Text style={styles.backText}>Back</Text>
         </Pressable>
         <Text style={styles.title}>My code</Text>
-        <MeetScreen key={code ?? "mine"} scannedCode={code} />
+        <MeetScreen key={code ?? "mine"} scannedCode={code} startScanning={scan === "1"} />
         {__DEV__ && (
           <Pressable onPress={() => setPreviewing(true)} style={styles.devLink} accessibilityRole="button">
             <Text style={styles.devText}>Preview connected moment (dev)</Text>

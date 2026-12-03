@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { Icon } from "@/features/home/icons";
 import { useTabBarSpace } from "@/features/home/TabBar";
 import { dayLabel } from "@/features/matches/match-format";
 import { fonts, palette } from "@/features/onboarding/theme";
@@ -45,9 +46,21 @@ export function ConnectionsScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: bottomSpace }} keyboardDismissMode="on-drag">
-      <View style={styles.pad}>
-        <Text style={styles.title}>Connections</Text>
-        <Text style={styles.sum}>{`people you met · ${connections.length}`}</Text>
+      <View style={[styles.pad, styles.head]}>
+        <View>
+          <Text style={styles.title}>Connections</Text>
+          <Text style={styles.sum}>{`people you met · ${connections.length}`}</Text>
+        </View>
+        {/* The same round code button as on an event's page; here it opens straight on the scanner. */}
+        <Pressable
+          onPress={() => router.push({ pathname: MY_CODE_ROUTE, params: { scan: "1" } })}
+          style={({ pressed }) => [styles.scan, pressed && styles.scanPressed]}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Scan someone's code"
+        >
+          <Icon name="qr" size={17} />
+        </Pressable>
       </View>
       {connections.length > 0 && (
         <TextInput
@@ -90,6 +103,9 @@ export function ConnectionsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.surface },
   pad: { paddingHorizontal: 22 },
+  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
+  scan: { width: 38, height: 38, borderRadius: 19, marginTop: 8, backgroundColor: "#ffffff", borderWidth: 1, borderColor: palette.line, alignItems: "center", justifyContent: "center" },
+  scanPressed: { opacity: 0.7, transform: [{ scale: 0.95 }] },
   title: { fontFamily: fonts.display, fontSize: 34, lineHeight: 36, letterSpacing: -1, color: palette.ink, marginTop: 8 },
   sum: { fontFamily: fonts.mono, fontSize: 12, color: palette.muted, marginTop: 6 },
   search: { marginTop: 16, marginHorizontal: 22, height: 42, borderRadius: 14, backgroundColor: "#f1f3f7", paddingHorizontal: 14, fontFamily: fonts.body, fontSize: 14, color: palette.ink },
