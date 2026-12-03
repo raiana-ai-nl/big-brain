@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
+import type { Cluster } from "@/features/dashboard/graph-clusters";
 import type { DashboardNode, NodeKind } from "@/features/dashboard/load-graph";
 import { KIND_COLORS } from "@/features/dashboard/ProfileGraph";
 import { Icon } from "@/features/home/icons";
@@ -45,7 +46,8 @@ export function MeHeader({ name, headline }: { name: string | null; headline: st
 }
 
 // What a tapped dot is; before any tap, how many things the graph holds.
-export function SelectedNode({ node, total }: { node: DashboardNode | null; total: number }) {
+export function SelectedNode({ node, total, cluster = null }: { node: DashboardNode | null; total: number; cluster?: Cluster | null }) {
+  if (!node && cluster) return <Text style={styles.legend}>{`${cluster.name} · ${cluster.count} · tap a dot`}</Text>;
   if (!node) return <Text style={styles.legend}>{`${total} things connected to you · tap a dot`}</Text>;
   return (
     <View style={styles.selected}>

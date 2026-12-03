@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { usePendingSync } from "@/features/braive/pending-sync";
+import { EventRecap } from "@/features/events/EventRecap";
 import { CounterGrid, DateChip, eventDay, eventTime, LivePill, WordChips } from "@/features/events/event-parts";
 import { hottestTopic } from "@/features/events/event-status";
 import { LiveNetwork } from "@/features/events/LiveNetwork";
@@ -184,6 +185,11 @@ export default function EventDetail() {
             <Label title="you at this event" />
             <View style={styles.pad}>
               <YouAtThisEvent />
+            </View>
+
+            <Label title="after the event" />
+            <View style={styles.pad}>
+              <EventRecap eventName={event.name} />
             </View>
           </View>
         )}

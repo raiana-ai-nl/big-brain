@@ -28,6 +28,7 @@ const ICON_PATHS = {
   chat: "M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V16h.5A2.5 2.5 0 0 1 5 13.5z",
   send: "M12 19V6 M6.5 11.5 12 6l5.5 5.5",
   info: "M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0 M12 11v5.5 M12 7.8v.2",
+  expand: "M15 4h5v5 M9 20H4v-5 M20 4l-6 6 M4 20l6-6",
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

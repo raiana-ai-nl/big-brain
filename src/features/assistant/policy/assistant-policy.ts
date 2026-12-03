@@ -28,4 +28,6 @@ export const ASSISTANT_LIMITS = {
   maxPromptChars: 4_000,
   // Longest suggested chat message.
   maxSuggestionChars: 280,
+  // Longest post the assistant writes for the person to copy elsewhere (a LinkedIn recap).
+  maxPostChars: 1_300,
 } as const;
