@@ -28,5 +28,9 @@ export default function RootLayout() {
     return watchMeetingPushes();
   }, [uid]);
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="more-matches" options={{ presentation: "modal" }} />
+    </Stack>
+  );
 }

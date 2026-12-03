@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTabBarSpace } from "@/features/home/TabBar";
 import { useMatches } from "@/features/home/useMatches";
+import { MoreMatchesButton } from "@/features/more-matches/MoreMatchesButton";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 import { groupByDay } from "./match-format";
@@ -68,6 +69,7 @@ export function MatchesScreen() {
           <Text style={styles.sum}>newest first</Text>
           <Segment pane={pane} counts={loading ? null : counts} onChange={setPane} />
         </View>
+        <MoreMatchesButton />
 
         {loading && <MatchesSkeleton />}
         {!loading && offline && <Note>Join the event Wi‑Fi to see your matches.</Note>}
