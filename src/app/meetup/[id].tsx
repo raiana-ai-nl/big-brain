@@ -139,7 +139,14 @@ export default function MeetupDetail() {
       </ScrollView>
       {meetup && (
         <View style={[styles.actions, { paddingBottom: insets.bottom + 12 }]}>
-          <DecisionButtons onDecide={(yes) => setMeetupDecision(meetup.id, yes ? "GOING" : "NOT_GOING")} tall no="Not going" yes="I'll go" />
+          <DecisionButtons
+            onDecide={(yes) => setMeetupDecision(meetup.id, yes ? "GOING" : "NOT_GOING")}
+            tall
+            no="Not going"
+            yes="I'll go"
+            yesChosen="You're going"
+            chosen={decision === "GOING" ? "yes" : decision === "NOT_GOING" ? "no" : undefined}
+          />
         </View>
       )}
     </View>

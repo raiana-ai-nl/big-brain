@@ -81,32 +81,37 @@ export function MeetScreen({ scannedCode, compact = false }: { scannedCode?: str
     );
   }
 
+  // Typing the other person's code works without a camera, so it is there next to the scanner and under your own code.
+  const typeTheirCode = (
+    <View style={styles.typeRow}>
+      <TextInput
+        style={styles.input}
+        value={typed}
+        onChangeText={setTyped}
+        placeholder="or type their code"
+        placeholderTextColor={palette.muted}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={12}
+        accessibilityLabel="Their code"
+      />
+      <Pressable
+        onPress={() => typedCode && joinCode(typedCode)}
+        disabled={!typedCode}
+        style={[styles.primary, styles.connect, !typedCode && styles.off]}
+        accessibilityRole="button"
+      >
+        <Text style={styles.primaryText}>Connect</Text>
+      </Pressable>
+    </View>
+  );
+
   return (
     <View style={styles.page}>
       {scanning ? (
         <>
           <CodeScanner onCode={joinCode} />
-          <View style={styles.typeRow}>
-            <TextInput
-              style={styles.input}
-              value={typed}
-              onChangeText={setTyped}
-              placeholder="or type their code"
-              placeholderTextColor={palette.muted}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              maxLength={12}
-              accessibilityLabel="Their code"
-            />
-            <Pressable
-              onPress={() => typedCode && joinCode(typedCode)}
-              disabled={!typedCode}
-              style={[styles.primary, styles.connect, !typedCode && styles.off]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.primaryText}>Connect</Text>
-            </Pressable>
-          </View>
+          {typeTheirCode}
           <Pressable onPress={() => setScanning(false)} style={styles.secondary} accessibilityRole="button">
             <Text style={styles.secondaryText}>Show my code instead</Text>
           </Pressable>
@@ -130,6 +135,7 @@ export function MeetScreen({ scannedCode, compact = false }: { scannedCode?: str
           <Pressable onPress={() => setScanning(true)} style={styles.primary} accessibilityRole="button">
             <Text style={styles.primaryText}>Scan their code</Text>
           </Pressable>
+          {typeTheirCode}
         </>
       )}
     </View>
