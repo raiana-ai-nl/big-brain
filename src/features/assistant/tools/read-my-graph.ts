@@ -4,7 +4,7 @@ import type { Row } from "../../../../modules/relate-store";
 import { schema } from "../model/on-device-model";
 
 import { defineLocalTool } from "./define-tool";
-import { readLocalGraph } from "./local-data";
+import { readOwnLocalGraph } from "./local-data";
 
 const ABOUT = ["skills", "interests", "goals", "work", "education", "languages"] as const;
 type About = (typeof ABOUT)[number];
@@ -31,5 +31,5 @@ export const readMyGraph = defineLocalTool({
   input: schema.object({
     about: schema.enum(ABOUT, { description: "Which part of the user's profile to read." }),
   }),
-  run: async ({ about }) => ({ about, items: names(await readLocalGraph(QUERIES[about])) }),
+  run: async ({ about }) => ({ about, items: names(await readOwnLocalGraph(QUERIES[about])) }),
 });
