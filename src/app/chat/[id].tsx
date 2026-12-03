@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { firstMessageTask, useAssistantTask } from "@/features/assistant";
 import { ChatHeader } from "@/features/chat/ChatHeader";
 import { Composer } from "@/features/chat/Composer";
 import { MessageList } from "@/features/chat/MessageList";
@@ -38,6 +39,8 @@ export default function ChatScreen() {
   const firstName = name.split(/\s+/)[0];
   const accepted = match?.status === "ACCEPTED";
   const { messages, sending, error: chatError, send } = useMatchChat(id, accepted);
+  const firstMessage = useAssistantTask(firstMessageTask);
+  const chatEmpty = accepted && messages.length === 0;
 
   if (!match) {
     return (
@@ -47,6 +50,12 @@ export default function ChatScreen() {
       </View>
     );
   }
+
+  const suggestFirstMessage = async () => {
+    const shared = [...match.sharedSkills, ...match.sharedInterests, ...match.sharedLanguages];
+    const answer = await firstMessage.run({ name: match.person?.name ?? null, headline: match.person?.headline ?? null, shared, eventName: match.event?.name ?? null });
+    return answer?.message ?? null;
+  };
 
   return (
     <View style={styles.screen}>
@@ -63,8 +72,18 @@ export default function ChatScreen() {
           {accepted ? <ChatStart firstName={firstName} eventName={match.event?.name} /> : <Text style={styles.note}>You can chat once you both said yes.</Text>}
           <MessageList messages={messages} myInitials={initials(mine?.nodes[0]?.title ?? "You")} theirInitials={initials(name)} />
           {chatError && <Text style={styles.error}>{chatError}</Text>}
+          {firstMessage.error && <Text style={styles.error}>{firstMessage.error}</Text>}
+          {__DEV__ && chatEmpty && firstMessage.notReadyReason && <Text style={styles.devNote}>{`On-device model: ${firstMessage.notReadyReason}`}</Text>}
         </ScrollView>
-        {accepted && <Composer placeholder={`Message ${firstName}`} bottom={insets.bottom} sending={sending} onSend={send} />}
+        {accepted && (
+          <Composer
+            placeholder={`Message ${firstName}`}
+            bottom={insets.bottom}
+            sending={sending}
+            onSend={send}
+            suggestion={chatEmpty && firstMessage.ready ? { label: "Suggest a first message", running: firstMessage.running, onSuggest: suggestFirstMessage } : undefined}
+          />
+        )}
       </KeyboardAvoidingView>
     </View>
   );
@@ -78,5 +97,6 @@ const styles = StyleSheet.create({
   startKicker: { fontFamily: fonts.mono, fontSize: 11, color: palette.accent },
   startText: { fontFamily: fonts.body, fontSize: 12.5, lineHeight: 18, color: palette.muted, textAlign: "center" },
   error: { marginTop: 12, fontFamily: fonts.body, fontSize: 13, color: palette.school, textAlign: "center" },
+  devNote: { marginTop: 12, fontFamily: fonts.mono, fontSize: 11, color: "#8a5512", textAlign: "center" },
   note: { margin: 22, fontFamily: fonts.body, fontSize: 14, color: palette.muted, textAlign: "center" },
 });
