@@ -1,6 +1,19 @@
 # big-brain
 
-Mobile app (iOS + Android) built with Expo, React Native, TypeScript and Expo Router.
+The Braive phone app, built with Expo, React Native, TypeScript and Expo Router. Each attendee's
+knowledge graph lives on their own phone in [Relate](https://github.com/relatedb/relate), Neo4j's
+embedded graph database. The phone syncs the graph to the central Big Brain server, records meetings,
+and shows matches and meetups.
+
+> **Relate by Neo4j Hackathon entry.** The main repository is the server,
+> [raiana-ai-nl/big-brain-server](https://github.com/raiana-ai-nl/big-brain-server). Its README has the
+> judges' quick start, which needs no phone, plus how Braive uses Relate, the AI-use disclosure, the
+> third-party tools and the data and privacy notes. Those apply to this app too.
+
+**iOS only for now.** Relate publishes no Android build, so the on-device store (`modules/relate-store`)
+and the features built on it run only on iOS. The app needs a development build (`npx expo run:ios`),
+not Expo Go. Running it also needs Xcode, your own Firebase project (`GoogleService-Info.plist`) and a
+running Big Brain server whose certificate the phone trusts. See [AGENTS.md](AGENTS.md) for the details.
 
 ## Setup
 
@@ -9,7 +22,7 @@ npm install
 npm start
 ```
 
-Scan the QR code with Expo Go, or press `i` for the iOS simulator, `a` for the Android emulator.
+Then build and open the app on the iOS simulator or a connected iPhone with `npx expo run:ios`.
 
 ## Scripts
 
@@ -24,3 +37,9 @@ Scan the QR code with Expo Go, or press `i` for the iOS simulator, `a` for the A
 
 - `src/app/` — screens and layouts (Expo Router, file-based routes)
 - `assets/` — app icon and splash images
+
+## License
+
+Copyright 2026 Raiana B.V. Licensed under the [Apache License, Version 2.0](LICENSE). See also [NOTICE](NOTICE).
+The license grants no rights to the names "Braive" or "Big Brain". Relate and Neo4j are trademarks of
+Neo4j, Inc. This project is not endorsed by Neo4j.
