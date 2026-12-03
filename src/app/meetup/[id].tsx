@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DuoIcon, Icon } from "@/features/home/icons";
-import { useMeetupFeed, type Meetup } from "@/features/home/useMeetups";
+import type { Meetup } from "@/features/home/useMeetups";
 import { DecisionButtons } from "@/features/matches/DecisionButtons";
 import { GrowingGraph } from "@/features/matches/GrowingGraph";
 import { Chip } from "@/features/matches/ReasonGroups";
@@ -11,6 +11,7 @@ import { TableTile } from "@/features/meetups/InviteCard";
 import { setMeetupDecision, useMeetupDecisions, type MeetupDecision } from "@/features/meetups/meetup-decisions";
 import { clockAt, dayOf, goingCount, startsIn, tableName } from "@/features/meetups/meetup-format";
 import { TableArt } from "@/features/meetups/TableArt";
+import { useTableFeed } from "@/features/meetups/useTableFeed";
 import { fonts, palette } from "@/features/onboarding/theme";
 
 const MEETINGS_ROUTE = "/meetings";
@@ -94,7 +95,7 @@ export default function MeetupDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { meetups, loading } = useMeetupFeed();
+  const { meetups, loading } = useTableFeed();
   const decisions = useMeetupDecisions();
   const meetup = meetups.find((m) => m.id === id);
   const decision = meetup ? decisions[meetup.id] : undefined;

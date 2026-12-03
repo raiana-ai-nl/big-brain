@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/features/home/icons";
 import { useTabBarSpace } from "@/features/home/TabBar";
-import { useMeetupFeed } from "@/features/home/useMeetups";
 import { createMeeting, useMeetings } from "@/features/meeting/meeting-store";
 import { PullToMatch, usePullScroll } from "@/features/matches/PullToMatch";
 import { fonts, palette } from "@/features/onboarding/theme";
@@ -14,6 +13,7 @@ import { GoingRow, InviteCard } from "./InviteCard";
 import { useMeetupDecisions } from "./meetup-decisions";
 import { hasEnded } from "./meetup-format";
 import { MyMeetings } from "./MyMeetings";
+import { useTableFeed } from "./useTableFeed";
 
 const RECORD_RED = "#e0475b";
 const SCAN_ROUTE = "/scan-meeting";
@@ -51,7 +51,7 @@ export function MeetingsScreen() {
   const insets = useSafeAreaInsets();
   const bottomSpace = useTabBarSpace();
   const router = useRouter();
-  const { meetups, loading, failed, refresh } = useMeetupFeed();
+  const { meetups, loading, failed, examples, refresh } = useTableFeed();
   const decisions = useMeetupDecisions();
   const meetings = useMeetings();
   const { scrollY, onScroll } = usePullScroll();
@@ -87,6 +87,7 @@ export function MeetingsScreen() {
             <SectionLabel title="tables for you · say if you'll go" count={loading ? undefined : invites.length} />
             <View style={styles.cards}>
               {loading && <Note>Looking for your tables…</Note>}
+              {examples && <Text style={styles.example}>Example tables. The server has no table for you yet, so a development build shows these to design and build against.</Text>}
               {!loading && failed && meetups.length === 0 && <Note>Join the event Wi‑Fi to see your tables.</Note>}
               {!loading && !failed && invites.length === 0 && going.length === 0 && (
                 <Note>No table yet. Big Brain puts you at one with people who share a skill, and you get a notification.</Note>
@@ -143,5 +144,6 @@ const styles = StyleSheet.create({
   tileHintDark: { color: "rgba(255, 255, 255, 0.7)" },
   tileTitle: { fontFamily: fonts.bodySemibold, fontSize: 14, color: palette.ink },
   tileTitleDark: { color: palette.surface },
+  example: { fontFamily: fonts.mono, fontSize: 11, lineHeight: 16, color: "#8a5512", backgroundColor: "#fdf1e3", borderRadius: 12, overflow: "hidden", padding: 10 },
   note: { borderWidth: 1, borderColor: palette.line, borderStyle: "dashed", borderRadius: 18, padding: 16, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: palette.muted },
 });
