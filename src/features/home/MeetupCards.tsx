@@ -5,20 +5,23 @@ import { fonts, palette } from "@/features/onboarding/theme";
 import type { Meetup } from "./useMeetups";
 import { inVenueTime } from "./venue-time";
 
+const SHARED = { skill: "Shared skill", interest: "Shared interest" };
+
 function Card({ meetup }: { meetup: Meetup }) {
   const day = inVenueTime(meetup.startsAt, meetup.timezone, { weekday: "short", day: "numeric", month: "short" });
   const clock = (iso: string) => inVenueTime(iso, meetup.timezone, { hour: "2-digit", minute: "2-digit" });
   const others = meetup.people - 1;
+  const kind = meetup.interest ? "interest" : "skill";
   return (
     <View style={styles.card}>
       <View style={styles.via}>
-        <View style={styles.viaDot} />
-        <Text style={styles.viaText}>{meetup.skill ?? "Shared skill"}</Text>
+        <View style={[styles.viaDot, { backgroundColor: palette[kind] }]} />
+        <Text style={styles.viaText}>{meetup.interest ?? meetup.skill ?? SHARED[kind]}</Text>
       </View>
       <Text style={styles.title}>{`${day}, ${clock(meetup.startsAt)} to ${clock(meetup.endsAt)}`}</Text>
       <Text style={styles.place}>{meetup.room}</Text>
       <Text style={styles.venue}>{meetup.venue}</Text>
-      <Text style={styles.people}>{`With ${others} other ${others === 1 ? "person" : "people"} who share this skill.`}</Text>
+      <Text style={styles.people}>{`With ${others} other ${others === 1 ? "person" : "people"} who share this ${kind}.`}</Text>
     </View>
   );
 }
