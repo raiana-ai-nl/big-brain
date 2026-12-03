@@ -9,6 +9,7 @@ import {
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BraiveMark } from "@/features/brand/BraiveMark";
 import { fonts, palette } from "@/features/onboarding/theme";
 import { useOnboardingFonts } from "@/features/onboarding/useOnboardingFonts";
 
@@ -77,7 +78,10 @@ export function LoginScreen() {
           <Text style={styles.count}>{counts.entities}</Text> entities ·{" "}
           <Text style={styles.count}>{counts.relationships}</Text> relationships
         </Text>
-        <Text style={styles.wordmark}>Braive</Text>
+        <View style={styles.brand}>
+          <BraiveMark size={40} />
+          <Text style={styles.wordmark}>Braive</Text>
+        </View>
         <Text style={styles.tagline}>
           Join Braive and meet the people worth meeting here.
         </Text>
@@ -100,13 +104,13 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   count: { color: palette.ink },
+  brand: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 18 },
   wordmark: {
     fontFamily: fonts.display,
     fontSize: 30,
     lineHeight: 34,
     letterSpacing: -0.6,
     color: palette.ink,
-    marginTop: 18,
   },
   tagline: {
     fontFamily: fonts.body,

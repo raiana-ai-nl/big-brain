@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native"
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { BraiveMark } from "@/features/brand/BraiveMark";
 import type { DashboardGraph } from "@/features/dashboard/load-graph";
 import { useBigBrainStatus } from "@/features/join/useBigBrainStatus";
 import { PullToMatch, usePullScroll } from "@/features/matches/PullToMatch";
@@ -97,9 +98,12 @@ export function HomeScreen({ graph }: { graph: DashboardGraph }) {
       >
         <View style={styles.pad}>
           <View style={styles.topRow}>
-            <Text
-              style={styles.date}
-            >{[HEADER_DATE.format(now), city].filter(Boolean).join(" · ").toLowerCase()}</Text>
+            <View style={styles.brandRow}>
+              <BraiveMark size={26} />
+              <Text
+                style={styles.date}
+              >{[HEADER_DATE.format(now), city].filter(Boolean).join(" · ").toLowerCase()}</Text>
+            </View>
             <Pressable
               style={styles.code}
               onPress={() => router.push(MY_CODE_ROUTE)}
@@ -181,6 +185,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
+  brandRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   date: { fontFamily: fonts.mono, fontSize: 12, color: palette.muted },
   code: {
     flexDirection: "row",
