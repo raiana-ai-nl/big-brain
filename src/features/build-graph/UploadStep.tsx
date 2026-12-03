@@ -10,6 +10,7 @@ type UploadStepProps = {
   error: string | null;
   onChoose: () => void;
   onSignOut: () => void;
+  onSkip: () => void;
 };
 
 const HOW_TO = [
@@ -18,13 +19,16 @@ const HOW_TO = [
   "Save the file to Files or iCloud Drive, then choose it here.",
 ];
 
-export function UploadStep({ reading, error, onChoose, onSignOut }: UploadStepProps) {
+export function UploadStep({ reading, error, onChoose, onSignOut, onSkip }: UploadStepProps) {
   return (
     <View style={styles.step}>
       <StepHeader step={1} />
       <View style={styles.topRow}>
         <Pressable onPress={onSignOut} hitSlop={10} accessibilityRole="button" disabled={reading}>
           <Text style={styles.signOut}>Sign out</Text>
+        </Pressable>
+        <Pressable onPress={onSkip} hitSlop={10} accessibilityRole="button" disabled={reading}>
+          <Text style={styles.skipText}>Skip for now</Text>
         </Pressable>
       </View>
       <Title>Build your graph from LinkedIn</Title>
@@ -64,7 +68,8 @@ const styles = StyleSheet.create({
     color: palette.ink,
   },
   howToText: { flex: 1, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: palette.ink },
-  topRow: { flexDirection: "row", justifyContent: "flex-end", marginTop: 2 },
+  topRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 2 },
   signOut: { fontFamily: fonts.body, fontSize: 14, color: palette.muted },
+  skipText: { fontFamily: fonts.bodySemibold, fontSize: 14, color: palette.person },
   privacy: { fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: palette.muted, textAlign: "center", marginTop: -4 },
 });
