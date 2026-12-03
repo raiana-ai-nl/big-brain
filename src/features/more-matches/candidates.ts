@@ -1,8 +1,9 @@
 import type { SuggestionCandidate } from "@/features/assistant";
+import type { CloudWord } from "@/features/events/event-status";
 import type { MyProfile } from "@/linkedin/my-profile";
 import { nameKey } from "@/linkedin/profile-graph";
 
-import type { EventKnowledge, ScoredTopic } from "./event-knowledge";
+import type { EventKnowledge } from "./event-knowledge";
 
 export type Candidate = SuggestionCandidate & { mentioned: boolean };
 
@@ -44,12 +45,12 @@ export function findCandidates(profile: MyProfile, knowledge: EventKnowledge, di
   const mine = new Set([...profile.skills, ...profile.interests].map(key));
   const bridges = bridgesFrom(knowledge, mine);
   const text = profileText(profile);
-  const toCandidate = (kind: Candidate["kind"]) => (topic: ScoredTopic): Candidate => ({
-    name: topic.name,
+  const toCandidate = (kind: Candidate["kind"]) => (word: CloudWord): Candidate => ({
+    name: word.text,
     kind,
-    peopleHere: topic.score,
-    bridge: bridges.get(key(topic.name)) ?? null,
-    mentioned: text.includes(key(topic.name)),
+    peopleHere: word.weight,
+    bridge: bridges.get(key(word.text)) ?? null,
+    mentioned: text.includes(key(word.text)),
   });
 
   const best = new Map<string, Candidate>();
